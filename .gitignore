@@ -2,8 +2,4 @@
 __pycache__/
 .pytest_cache/
 outputs/
-data/
 flux-action/
-*.parquet
-*.mp4
-uv.lock

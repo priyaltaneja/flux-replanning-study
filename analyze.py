@@ -23,10 +23,10 @@ def scores(path):
     for now, group in data.groupby('t'):
         clean = {(row.tau, row.seed): row.actions for row in group.itertuples() if not row.delta}
         base = clean[now, 0]
-        floor, noise = deviation(clean[now, 1], base)
+        floor, floor_rms = deviation(clean[now, 1], base)  # seed 1 vs seed 0 on identical inputs
         for row in group.query('state_time == @now and seed == 0').itertuples():
             peak, rms = deviation(row.actions, base)
-            yield dict(episode=row.episode, stratum=row.stratum, delta=row.delta, floor=floor, floor_rms=noise,
+            yield dict(episode=row.episode, stratum=row.stratum, delta=row.delta, floor=floor, floor_rms=floor_rms,
                        deviation_inf=peak, deviation_rms=rms, ratio=peak/floor if floor else np.nan,
                        alpha=alpha(row.actions, base, clean[row.tau, 0]), jump=jump(row.actions, row.state),
                        snap=row.snap, surprise=row.surprise)
@@ -36,7 +36,7 @@ def detectors(data, resamples):
     blocks = [group[['delta', *DETECTORS]].to_numpy() for _, group in data.groupby('episode')]
     ids = np.arange(len(blocks))
 
-    def statistic(indices):
+    def statistic(indices):  # resample whole episodes: anchors within one are not independent
         rows = np.concatenate([blocks[index] for index in indices])
         labels = np.repeat(rows[:, :1] != 0, 3, axis=1)
         return roc_auc_score(labels, rows[:, 1:], average=None)
@@ -69,9 +69,9 @@ def analyze(root, resamples=2000):
     for name, series in summary.ratio.unstack().items():
         axis.plot(range(6), series, 'o-', label=name)
     labels = []
-    for delta, scoreset in auc.items():
-        best = max(DETECTORS, key=scoreset.get)
-        labels.append(f'{delta*1000/15:+.0f}\n{best} {scoreset[best]:.2f}')
+    for delta, auroc in auc.items():
+        best = max(DETECTORS, key=auroc.get)
+        labels.append(f'{delta*1000/15:+.0f}\n{best} {auroc[best]:.2f}')
     axis.set_xticks(range(6), labels)
     axis.set(yscale='log', xlabel='Camera lag (ms) / best detector AUROC', ylabel='Median peak deviation / seed floor')
     axis.legend()

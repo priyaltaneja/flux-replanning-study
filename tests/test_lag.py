@@ -15,6 +15,7 @@ def test_anchors():
     chosen = anchors(state, ranges)
     assert chosen[0] == (100, 'moving')
     assert [label for _, label in chosen] == ['moving']*5 + ['static']*5
+    assert all((time < 240) == (label == 'moving') for time, label in chosen)
     assert min(np.diff(sorted(time for time, _ in chosen))) >= 33
     assert all(any(start <= time-30 and time+38 < end for start, end in ranges) for time, _ in chosen)
     assert not anchors(state, [(0, 365)])

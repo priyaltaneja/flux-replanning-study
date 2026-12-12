@@ -27,7 +27,7 @@ def predict(policy, batch, seed):
     sampler = {'cosmos_unipc': 'cosmos_unipc_order2', 'euler': 'euler'}[policy.config.sampler]
     captured = {}
 
-    def tap(function, key):
+    def tap(function, key):  # keep the latents the policy computes anyway; no extra model call
         def wrapper(*args, **kwargs):
             result = function(*args, **kwargs)
             captured[key] = result[key].transpose(1, 2).reshape(1, 96, -1, 17, 20)
@@ -67,10 +67,10 @@ def experiment(policy, directory, meta, selected, state, images, args):
             if args.smoke and not delta and tau == now and not seed:
                 assert np.array_equal(actions, predict(policy, batch, seed)[0])
             key = tau, kind == 'frozen'
-            if key not in targets:
+            if key not in targets:  # what the camera delivers over the predicted horizon
                 window = {name: frames[:, tau:tau+33] for name, frames in images.items()}
                 cams = policy._cameras(window)
-                if kind == 'frozen':
+                if kind == 'frozen':  # a frozen stream keeps delivering the same frame
                     cams = cams[:, :, :1].expand_as(cams)
                 targets[key] = policy._encode_windows(cams, [0], policy.device, [None])[:, :, 1:].float()
             rows.append(dict(episode=directory.name, t=now, tau=tau, state_time=state_time, delta=delta,
@@ -81,8 +81,8 @@ def experiment(policy, directory, meta, selected, state, images, args):
             frames = np.concatenate([clips[offset] for offset in (0, 6, 30)], axis=2)
             imageio.mimwrite(f'{directory}-{now}.mp4', frames, fps=15, codec='libx264', macro_block_size=1)
         if args.smoke:
-            clean, repeat = [row['actions'] for row in rows if row['tau'] == now]
-            floor = deviation(repeat, clean)[0]
+            clean, reseeded = [row['actions'] for row in rows if row['tau'] == now]
+            floor = deviation(reseeded, clean)[0]
             lag = deviation(next(row['actions'] for row in rows if row['delta'] == 1), clean)[0]
             print('median seconds', np.median([row['latency_s'] for row in rows]), 'peak GB',
                   torch.cuda.max_memory_allocated()/1e9, 'floor / static 67ms (rad)', floor, lag)

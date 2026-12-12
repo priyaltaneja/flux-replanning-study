@@ -8,7 +8,7 @@ git -C flux-action checkout --detach aea7863fbbbda1e282fa7bde2054e290bf09b3f8
 (cd flux-action && uv sync --locked --extra encoders --extra data)
 source flux-action/.venv/bin/activate
 uv pip install --python "$VIRTUAL_ENV/bin/python" 'natten==0.21.6+torch2100cu128' -f https://whl.natten.org/
-uv pip install --python "$VIRTUAL_ENV/bin/python" scipy scikit-learn pandas matplotlib 'imageio[ffmpeg]' pytest
+uv pip install --python "$VIRTUAL_ENV/bin/python" scipy scikit-learn pandas matplotlib 'imageio[ffmpeg]'
 hf download black-forest-labs/flux-3-action-droid --exclude 'variants/*' --local-dir outputs/droid
 lock=flux-action/configs/droid/public_sample.lock.json
 root=outputs/source

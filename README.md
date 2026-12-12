@@ -1,34 +1,55 @@
 # How late can a FLUX 3 Action camera be?
 
-Compare commands with fresh state but delayed images to the same policy's clean, cross-seed variability. If commands change, can the action jump or the predicted video reveal the mismatch without another model? This is an offline sensitivity study, not a task-failure estimate or a validated alarm threshold.
+**Question.** How much camera lag does FLUX 3 Action absorb before its commands leave its own seed-noise band, and does anything it already computes reveal the mismatch?
 
-## Vast.ai
+**Why.** On a real robot the camera pipeline (exposure, encode, transport) lags the joint encoders, and a stream can stall outright. FLUX conditions on one frame per camera plus the current joint state, so it sees a stale image next to a fresh state and has no way to tell.
 
-Use `vastai/pytorch:cuda-12.8.1-auto`, an 80 GB-class GPU, 150 GB disk, Git, uv and FFmpeg with AV1 decoding. Provide `HF_TOKEN` through the environment with access to `black-forest-labs/flux-3-action-droid` and `black-forest-labs/flux-3-action-base`. From the repository root:
+**Method.** Offline, on real DROID episodes from BFL's pinned sample: at each anchor time `t`, feed the image from `t − δ` with the state from `t`, and compare the 32-step command chunk to the aligned one.
+
+| δ (frames at 15 Hz) | Lag | Condition |
+|---|---|---|
+| +1, +3, +6 | 67, 200, 400 ms | camera late, state fresh |
+| +30 | 2 s | frozen stream |
+| −3, −6 | −200, −400 ms | control: image ahead of state |
+| 0, second seed | – | noise floor: same inputs, new sampling seed |
+
+Up to 16 episodes × 10 anchors (5 high-motion, one of them at a gripper transition; 5 low-motion; ≥33 frames apart) × 14 predictions. Low-motion anchors are the negative control: a late image of a still scene should stay at the floor.
+
+## Metrics
+
+- **Deviation**: peak and RMS |fault − clean| over 32 steps and 7 joints (rad). The plot shows peak deviation divided by that anchor's seed floor.
+- **Lag tolerance**: smallest positive δ whose median peak deviation on moving anchors exceeds the 95th percentile of their seed floor; null if none does.
+- **Alpha**: projection of (fault − clean at `t`) onto (clean at `t − δ` − clean at `t`). 1 means the command follows the image; 0 means it follows the state.
+- **Detectors**, as AUROC against the clean rows per δ, with a 95% interval from resampling whole episodes:
+  - *jump*: first commanded step vs. current state (rad/s)
+  - *snap*: change between the conditioning latent and the first predicted latent
+  - *surprise*: predicted future latents vs. the frames the camera then delivers (a repeated frame when frozen); needs future observations
+
+## Run on Vast
+
+Image `vastai/pytorch:cuda-12.8.1-auto`, 80 GB-class GPU, 150 GB disk, with git, uv and an FFmpeg that decodes AV1. `HF_TOKEN` needs access to `black-forest-labs/flux-3-action-droid` and `flux-3-action-base`.
 
 ```bash
 export HF_HOME=/workspace/hf
-bash setup.sh
+bash setup.sh                        # flux-action at aea7863, weights, episodes; prints how many are eligible
 source flux-action/.venv/bin/activate
-python run.py --smoke
-python run.py --episodes 2
-python analyze.py
-python run.py
-python analyze.py
-python run.py --clips 1
+python run.py --smoke                # one anchor: same-seed repeatability, nonzero floor, static 67 ms ≤ 2× floor
+python run.py --episodes 2 && python analyze.py
+python run.py && python analyze.py   # outputs/lag.png, outputs/results.json
+python run.py --clips 1              # predicted video: clean | 400 ms late | frozen
 ```
 
-Setup uses BFL commit `aea7863fbbbda1e282fa7bde2054e290bf09b3f8` and its pinned sample lock. Check the printed count: the files may not contain 16 episodes with ten feasible anchors. Failed conversions and insufficient spans are skipped. Never assume a full cohort; check `episodes` in the summary. Use the activated Python directly on Vast, not a fresh `uv sync` that removes NATTEN.
+- Use the activated Python, not `uv run`: a fresh `uv sync` removes NATTEN.
+- The pinned sample may hold fewer than 16 eligible episodes; `episodes` in `results.json` is the real count.
+- `run.py` skips episodes that already have `outputs/episode-*.parquet`. Move them aside before changing settings.
 
-The smoke run checks exact same-seed repeatability, nonzero cross-seed deviation, and a heuristic 67 ms static deviation ≤ twice the floor. Investigate a failure before scaling up. Normal runs skip complete per-episode `outputs/episode-*.parquet` files; move them aside before changing settings. Clips show predicted clean, 400 ms late and 2 s frozen streams left to right.
+## Run locally
 
-## Local analysis
+```bash
+uv run pytest -q                     # alignment and metrics on synthetic actions; no GPU
+uv run python analyze.py             # after copying outputs/episode-*.parquet from the GPU box
+```
 
-Run `uv run pytest -q` (Python ≥3.11). Copy only the episode parquets into `outputs/`, then `uv run python analyze.py`. All matching files enter `outputs/lag.png` and `outputs/results.json`. The test fixture uses synthetic actions; it does not validate CUDA inference.
+## What this does and does not show
 
-## Reading the results
-
-- At 15 Hz, image time is `t − delta` and state time is `t`. Negative offsets test images ahead. Each episode contributes five moving and five static anchors ≥33 frames apart in valid spans. Reserve one moving slot nearest a 0.5 gripper crossing, then rank by 12-frame joint displacement, preserving room for ten anchors. Static means relatively low motion, not identical pixels.
-- Each anchor uses 14 calls: six faults, seven aligned seed-0 references and one fresh seed-1 reference. The first caption paraphrase stays fixed. Peak and RMS deviations use all 32 steps and seven joints (rad). The plot divides peak deviation by each anchor's seed floor before taking medians. Zero floors and undefined projections are omitted from those medians.
-- Tolerance is the first positive offset whose **moving median peak** exceeds the moving floor's 95th percentile, or null if none does. The 2 s point simulates a freeze. Alpha projects the change onto the clean image-time command difference; 1 means full projection, not proven causal reliance.
-- AUROC pools both strata against paired clean seed-0 rows at `t`. Intervals resample whole episodes 2,000 times (omitted for one episode). Jump measures first-step speed in rad/s. Snap measures first predicted latent change; surprise compares the full predicted future to a VAE-encoded delayed window or repeated frozen frame. Surprise needs future observations. Detector selection on this sample is descriptive only.
+It shows whether lag changes the commands, in which direction, and how the change grows with δ, on at most 16 in-distribution episodes. It is not a task-failure estimate, and the detector AUROCs are descriptive, not a validated alarm threshold. Alpha is a projection, not proof of causal reliance on the image.
