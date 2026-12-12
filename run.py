@@ -79,7 +79,7 @@ def experiment(policy, directory, meta, selected, state, images, args):
                              surprise=(video[:, :, 1:]-targets[key]).square().mean().item()))
         if clips:
             frames = np.concatenate([clips[offset] for offset in (0, 6, 30)], axis=2)
-            imageio.mimwrite(f'{directory}-{now}.mp4', frames, fps=15, codec='libx264', macro_block_size=1)
+            imageio.mimwrite(args.out/f'{directory.name}-{now}.mp4', frames, fps=15, codec='libx264', macro_block_size=1)
         if args.smoke:
             clean, reseeded = [row['actions'] for row in rows if row['tau'] == now]
             floor = deviation(reseeded, clean)[0]
@@ -100,13 +100,18 @@ def main():
     mode.add_argument('--smoke', action='store_true')
     mode.add_argument('--clips', type=int)
     parser.add_argument('--episodes', type=int, default=16)
+    parser.add_argument('--variant', choices=['base', 'gd', 'sd'], default='base',
+                        help='BFL package: base (4 steps + guidance), gd (guidance-distilled), sd (1 step)')
     args = parser.parse_args()
     if args.episodes < 1 or (args.clips is not None and args.clips < 1):
         parser.error('Counts must be positive')
     directories = sorted(path.parent for path in Path('outputs').glob('episode-*/manifest.json'))
     if not directories:
         parser.error('No prepared episodes; run bash setup.sh first')
-    policy = FluxActionPolicy.from_pretrained('outputs/droid', device='cuda')
+    args.out = Path('outputs')/args.variant
+    args.out.mkdir(exist_ok=True)
+    subfolder = None if args.variant == 'base' else f'variants/{args.variant}'
+    policy = FluxActionPolicy.from_pretrained('outputs/droid', subfolder=subfolder, device='cuda')
     if not policy.prepare_inference(compile=False):
         raise RuntimeError('Prepared backend unavailable')
     print('Sampler:', policy.config.sampler)
@@ -116,7 +121,7 @@ def main():
             selected = anchors(state, json.loads((directory/'metadata.json').read_text())['valid_ranges'])
             if not selected:
                 continue
-            path = directory.with_suffix('.parquet')
+            path = args.out/f'{directory.name}.parquet'
             if args.smoke or args.clips or not path.exists():
                 meta = validate_episode(directory)
                 if args.smoke:

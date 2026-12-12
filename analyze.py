@@ -1,4 +1,5 @@
 import json
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -80,4 +81,4 @@ def analyze(root, resamples=2000):
 
 
 if __name__ == '__main__':
-    analyze(Path('outputs'))
+    analyze(Path(sys.argv[1] if len(sys.argv) > 1 else 'outputs/base'))

@@ -33,21 +33,21 @@ Image `vastai/pytorch:cuda-12.8.1-auto`, 80 GB-class GPU, 150 GB disk, with git,
 export HF_HOME=/workspace/hf
 bash setup.sh                        # flux-action at aea7863, weights, episodes; prints how many are eligible
 source flux-action/.venv/bin/activate
-python run.py --smoke                # one anchor: same-seed repeatability, nonzero floor, static 67 ms ≤ 2× floor
-python run.py --episodes 2 && python analyze.py
-python run.py && python analyze.py   # outputs/lag.png, outputs/results.json
-python run.py --clips 1              # predicted video: clean | 400 ms late | frozen
+python run.py --variant sd --smoke                        # one anchor: same-seed repeatability, nonzero floor, static 67 ms ≤ 2× floor
+python run.py --variant sd && python analyze.py outputs/sd  # outputs/sd/lag.png, outputs/sd/results.json
+python run.py --variant sd --clips 1                      # predicted video: clean | 400 ms late | frozen
 ```
 
 - Use the activated Python, not `uv run`: a fresh `uv sync` removes NATTEN.
 - The pinned sample may hold fewer than 16 eligible episodes; `episodes` in `results.json` is the real count.
-- `run.py` skips episodes that already have `outputs/episode-*.parquet`. Move them aside before changing settings.
+- On an A100 80 GB one prediction takes ~27 s with `base` (4 steps × 2 guidance passes of the 7B DiT, GEMM-bound) and ~3.4 s with `sd` (1 step), so the full 2,240-prediction grid is only affordable with `sd`, BFL's deployment package.
+- `run.py` skips episodes that already have `outputs/<variant>/episode-*.parquet`. Move them aside before changing settings.
 
 ## Run locally
 
 ```bash
 uv run pytest -q                     # alignment and metrics on synthetic actions; no GPU
-uv run python analyze.py             # after copying outputs/episode-*.parquet from the GPU box
+uv run python analyze.py outputs/sd  # after copying outputs/sd/*.parquet from the GPU box
 ```
 
 ## What this does and does not show
