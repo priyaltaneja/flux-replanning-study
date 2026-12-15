@@ -1,5 +1,15 @@
 .venv/
 __pycache__/
 .pytest_cache/
-outputs/
+.ruff_cache/
+.DS_Store
+.env*
+*.tmp
 flux-action/
+openpi/
+outputs/*
+!outputs/horizon/
+!outputs/horizon-pi05/
+!outputs/compare/
+!outputs/horizon.lock.json
+!outputs/episodes.txt

@@ -1,0 +1,2712 @@
+{
+  "preregistered": {
+    "written": "Before any pi0.5 data existed; hashes and time in outputs/compare/freeze.txt.",
+    "same_inputs": "Only plans both models made for the same (episode, frame p, replicate) are used, and the operator commands in the two files must be identical, so both models are graded against one answer key. Error is RMS over the 7 joints in rad; the gripper is excluded.",
+    "staleness_rule": "Metric: RMS error over the 7 joints (rad) between one plan step and the recorded operator command at the same frame; the gripper is reported separately. It measures degradation against recorded operator commands, which mixes stale information with motion the operator could have chosen differently. Delta(a), a = 4, 8, 12 frames: over every target frame T that has both a plan made at T-a and a plan made at T in the same episode, the mean of [error of step a of the old plan] - [error of step 0 of the fresh plan]. Relative Delta(a) = sum of those differences / sum of the fresh-plan errors. Excess(K) = mean of relative Delta over the executed steps 0..K-1, with Delta(0) = 0, linear interpolation between the measured ages, and Delta(12) held for steps 13-14. Candidate horizon K* (to validate in rollouts, not a guarantee) = the largest K in 1..15 such that Excess(K') <= 10% for every K' <= K; the same with 25% is the secondary answer. An age with no pairs or zero fresh error is unsupported: Excess(K) is computed only while every age it needs is supported, and K* is null (not identified) unless a supported Excess actually exceeds the tolerance or K reaches 15. Uncertainty: 95% percentile interval over 2000 bootstrap resamples of whole episodes, a resampling sensitivity; draws where a quantity is unsupported are dropped and counted. The tolerance is an effect size, so K* does not shrink as the sample grows. Splits by motion, gripper proximity and lab, and the common-target and step-offset sensitivity analyses, are descriptive only and never change K*.",
+    "C1": "Executed error. E_m(K), K = 4, 8, 15: over every replicate-0 plan, the summed error of steps 0..K-1 against the operator divided by the number of those steps (rad). D1(K) = E_FLUX(K) - E_pi05(K); negative means FLUX is closer to the operator. It mixes accuracy and staleness: it is what a customer who executes K steps gets. Descriptive extra, no decision: E_FLUX(32) over the whole FLUX plan, and E_FLUX(32) - E_pi05(15), the plans each model executes in BFL's setting.",
+    "C2": "Staleness on one footing. FLUX plans are cut to their first 15 steps, so both models use the staleness rule above unchanged: ages 4, 8, 12, the same target frames, Delta(12) held for steps 13-14. Excess_m(K), K = 1..15, is relative to model m's own fresh step-0 error. D2 = Excess_FLUX(8) - Excess_pi05(8). Because a relative number depends on each model's own fresh error, the same is reported in absolute radians: Delta_m(a), and ExcessRad_m(K) = the mean over steps 0..K-1 of Delta_m in rad with the same interpolation, defined wherever the ages it needs have pairs (it does not need a nonzero fresh error, unlike the relative Excess); D2abs = ExcessRad_FLUX(8) - ExcessRad_pi05(8). K* per model at 10% and 25%: searched over 1..15 for both, and FLUX's own frozen result over 1..32 (flux_native). FLUX's Excess(K) cut to 15 steps equals its native value for K <= 13 and differs only at K = 14, 15, where the native rule interpolates towards Delta(16).",
+    "C3": "Step-offset sensitivity. C2 repeated with step a+4 of the old plan against step 4 of the fresh plan, so the comparator is not the privileged step 0. Ages 4 and 8 only (12+4 is past pi0.5's plan), so Excess is defined for K <= 9. D3 = Excess_FLUX(8) - Excess_pi05(8) under this comparator.",
+    "censoring": "pi0.5 plans end at step 15. A K* of 15 (for FLUX cut to 15 steps too) means Excess never crossed the tolerance inside the plan: it is reported as \">= 15\", never as 15, with the share of resamples that were censored; FLUX native is censored at 32 the same way. K* intervals are empirical quantiles of the resamples, not interpolated, and each end is either a K some resample produced or marked censored. K* differences use the capped values: exact if neither side is censored, a one-sided bound if one is, and \"undetermined\" (null) if both are; their interval is given only when no resample of either model was censored. They decide nothing. Under the step offset K* can only be identified up to 9; beyond that it is null (not identified).",
+    "completeness": "A production run must match the FLUX collection exactly: 160 episodes, 2,169 main plans, 482 second-seed plans, 5,061 plan pairs at ages 4, 8, 12, no row of either model dropped, identical seeds and identical state[p] for every shared plan, 32-step FLUX plans and the named pi0.5 checkpoint. Otherwise this file raises and writes nothing. Only the synthetic tests switch the check off.",
+    "sizing": "From BFL's published per-call latency (FLUX 1-step FP8 and BF16, pi0.5 BF16; B200, H200, RTX 6000 Pro, RTX 5090). Compute per second of motion = latency / (K / 15 Hz), BFL's real-time factor with the executed steps as the chunk. flux_advantage = pi0.5's figure / FLUX's; above 1 means FLUX is cheaper per second of motion. Three settings: (1) BFL's, FLUX K = 32 against pi0.5 K = 15; (2) openpi's default, both at K = 8; (3) each model at its own primary K*, at the 10% and the 25% tolerance (FLUX searched over 1..32, pi0.5 over 1..15). A censored pi0.5 K* is used as 15 because the plan has no further steps; if either K* is not identified the row is null. Modelled from latency, not measured throughput or task success. Arithmetic is exact in steps (32/15 and 15/15 s): setting 1 gives 1.35x and 2.29x on RTX 6000 Pro and H200 FP8; BFL's 1.34x and 2.28x come from rounding the FLUX horizon to 2.13 s.",
+    "decisions": {
+      "rule": "A difference is \"clear\" only if its 95% interval excludes zero. The interval is the percentile interval over 2000 bootstrap resamples of whole episodes, each resample applied to both models (paired). An interval that includes zero is \"not resolved\": that is absence of a clear difference, not evidence that the models are equal. A quantity that cannot be computed is \"undefined\", which is different again. No p-values and no other thresholds; verdicts are computed by this file, not chosen after reading the numbers.",
+      "C1": {
+        "below": "FLUX is closer to the operator over K executed steps.",
+        "above": "pi0.5 is closer to the operator over K executed steps.",
+        "unclear": "Not resolved at this K: the interval includes zero, which does not show the models are equal.",
+        "undefined": "Undefined at this K.",
+        "meaning": "C1 says which model's executed steps are closer to the recorded operator at a matched K, and nothing else. BFL's efficiency claim counts compute per second of motion and is silent on quality; C1 says whether the two models' steps at that K are of clearly different open-loop accuracy. It implies nothing about cost: cost is read from the sizing settings only."
+      },
+      "C2": {
+        "below": "pi0.5 goes stale faster over the first 8 steps: its mean extra error over executed steps 0..7, relative to its own fresh plan, is clearly larger than FLUX's.",
+        "above": "pi0.5 goes stale slower over the first 8 steps: its mean extra error over executed steps 0..7, relative to its own fresh plan, is clearly smaller than FLUX's.",
+        "unclear": "Not resolved: the interval for D2 includes zero. This does not show the two models age alike.",
+        "undefined": "Undefined: D2 cannot be computed from this data (an age without pairs, or zero fresh error).",
+        "opposite": "Scale-dependent, not called either way: D2 (relative) and D2abs (radians) are both clear and disagree in sign.",
+        "scope": "D2 measures one thing: mean relative degradation over 8 executed steps. Its sign does not order the two models' K* (Excess curves can cross, and the tolerance is crossed at other K), and it implies nothing about cost or about BFL's efficiency claim. Those are read only from K* and from sizing settings 2 and 3.",
+        "scale": "A called direction always carries its scale: \"on both scales\" if D2abs is clear with the same sign; \"relative scale only\" if D2abs is not resolved or undefined (stated in the verdict and in the figure); and no direction is called if D2abs is clear with the opposite sign."
+      },
+      "C3": "A robustness label for a called C2 direction, never a change to it: \"holds against step 4\" if D3 is clear with the same sign as D2, \"contradicted against step 4\" if clear with the opposite sign, \"not resolved against step 4\" if D3 includes zero, \"undefined against step 4\" if D3 cannot be computed, and \"n/a\" when C2 calls no direction.",
+      "efficiency": "What the staleness results mean for BFL's efficiency claim is read from the sizing table alone. BFL's claim is setting 1. Setting 2 (both at K = 8) is the per-call latency ratio and uses no data from this study. Setting 3 puts each model at its own K*: relative to setting 1, FLUX's advantage is multiplied by (K*_FLUX / 32) x (15 / K*_pi05), so cutting FLUX short lowers it and cutting pi0.5 short raises it. For each GPU and precision in setting 3: \"FLUX cheaper per second of motion\" if the interval for flux_advantage lies above 1, \"pi0.5 cheaper per second of motion\" if it lies below 1, otherwise \"not resolved\"; \"undefined\" if either K* is not identified. The interval reflects resampling of the two K* only.",
+      "limits": "Nothing here measures pi0.5 beyond 15 steps, closed-loop behaviour or task success. \"Stale faster\" is about disagreement with one recorded operator on the first 0.53 s of a plan."
+    },
+    "K": [
+      4,
+      8,
+      15
+    ],
+    "decided_at_K": 8,
+    "shared_steps": 15,
+    "ages_frames": [
+      4,
+      8,
+      12
+    ],
+    "step_offset": 4,
+    "tolerances": [
+      0.1,
+      0.25
+    ],
+    "hz": 15,
+    "resamples": 2000
+  },
+  "models": {
+    "flux": "FLUX 3 Action sd BF16, 32 steps",
+    "pi05": "pi05_droid_jointpos_polaris, 15 steps"
+  },
+  "n": {
+    "episodes": 160,
+    "plans": 2169,
+    "second_seed_plans": 482,
+    "pairs_ages_4_8_12": 5061,
+    "flux_rows_dropped": 0,
+    "pi05_rows_dropped": 0,
+    "same_seed_share": 1.0,
+    "state_identical": true,
+    "max_state_difference": 0.0,
+    "flux_steps": 32,
+    "pi05_model": "pi05_droid_jointpos_polaris"
+  },
+  "completeness_checked": true,
+  "units": "rad = RMS over 7 joints; excess and delta_relative are fractions of the model's own fresh error; vectors named by_step or excess run over steps or K = 1..15; executed_rad runs over K = (4, 8, 15); per-age vectors run over ages (4, 8, 12) frames at 15 Hz.",
+  "verdicts": {
+    "C1": {
+      "K=4": "FLUX is closer to the operator over K executed steps.",
+      "K=8": "FLUX is closer to the operator over K executed steps.",
+      "K=15": "FLUX is closer to the operator over K executed steps."
+    },
+    "C2": {
+      "verdict": "pi0.5 goes stale faster over the first 8 steps, on both scales",
+      "scale": "on both scales",
+      "D2": "below",
+      "D2abs": "below",
+      "statement": "pi0.5 goes stale faster over the first 8 steps: its mean extra error over executed steps 0..7, relative to its own fresh plan, is clearly larger than FLUX's.",
+      "scope": "D2 measures one thing: mean relative degradation over 8 executed steps. Its sign does not order the two models' K* (Excess curves can cross, and the tolerance is crossed at other K), and it implies nothing about cost or about BFL's efficiency claim. Those are read only from K* and from sizing settings 2 and 3."
+    },
+    "C3": {
+      "label": "holds against step 4",
+      "D3": "below"
+    }
+  },
+  "sizing": {
+    "1_bfl_setting": {
+      "K_flux": 32,
+      "K_pi05": 15,
+      "flux_advantage_relative_to_setting_1": 1.0,
+      "by_gpu": {
+        "B200": {
+          "bf16": {
+            "flux_compute_s_per_motion_s": 0.01925,
+            "pi05_compute_s_per_motion_s": 0.03199,
+            "flux_advantage": 1.66209
+          },
+          "fp8": {
+            "flux_compute_s_per_motion_s": 0.01514,
+            "pi05_compute_s_per_motion_s": 0.03199,
+            "flux_advantage": 2.11351
+          }
+        },
+        "H200": {
+          "bf16": {
+            "flux_compute_s_per_motion_s": 0.02836,
+            "pi05_compute_s_per_motion_s": 0.04696,
+            "flux_advantage": 1.65562
+          },
+          "fp8": {
+            "flux_compute_s_per_motion_s": 0.02054,
+            "pi05_compute_s_per_motion_s": 0.04696,
+            "flux_advantage": 2.28672
+          }
+        },
+        "RTX 6000 Pro": {
+          "bf16": {
+            "flux_compute_s_per_motion_s": 0.05569,
+            "pi05_compute_s_per_motion_s": 0.0577,
+            "flux_advantage": 1.03614
+          },
+          "fp8": {
+            "flux_compute_s_per_motion_s": 0.04289,
+            "pi05_compute_s_per_motion_s": 0.0577,
+            "flux_advantage": 1.34528
+          }
+        },
+        "RTX 5090": {
+          "bf16": {
+            "flux_compute_s_per_motion_s": 0.08428,
+            "pi05_compute_s_per_motion_s": 0.03492,
+            "flux_advantage": 0.41433
+          },
+          "fp8": {
+            "flux_compute_s_per_motion_s": 0.04005,
+            "pi05_compute_s_per_motion_s": 0.03492,
+            "flux_advantage": 0.87201
+          }
+        }
+      }
+    },
+    "2_openpi_default": {
+      "K_flux": 8,
+      "K_pi05": 8,
+      "flux_advantage_relative_to_setting_1": 0.46875,
+      "by_gpu": {
+        "B200": {
+          "bf16": {
+            "flux_compute_s_per_motion_s": 0.07699,
+            "pi05_compute_s_per_motion_s": 0.05998,
+            "flux_advantage": 0.7791
+          },
+          "fp8": {
+            "flux_compute_s_per_motion_s": 0.06054,
+            "pi05_compute_s_per_motion_s": 0.05998,
+            "flux_advantage": 0.99071
+          }
+        },
+        "H200": {
+          "bf16": {
+            "flux_compute_s_per_motion_s": 0.11346,
+            "pi05_compute_s_per_motion_s": 0.08805,
+            "flux_advantage": 0.77607
+          },
+          "fp8": {
+            "flux_compute_s_per_motion_s": 0.08214,
+            "pi05_compute_s_per_motion_s": 0.08805,
+            "flux_advantage": 1.0719
+          }
+        },
+        "RTX 6000 Pro": {
+          "bf16": {
+            "flux_compute_s_per_motion_s": 0.22275,
+            "pi05_compute_s_per_motion_s": 0.10819,
+            "flux_advantage": 0.48569
+          },
+          "fp8": {
+            "flux_compute_s_per_motion_s": 0.17156,
+            "pi05_compute_s_per_motion_s": 0.10819,
+            "flux_advantage": 0.6306
+          }
+        },
+        "RTX 5090": {
+          "bf16": {
+            "flux_compute_s_per_motion_s": 0.33713,
+            "pi05_compute_s_per_motion_s": 0.06548,
+            "flux_advantage": 0.19422
+          },
+          "fp8": {
+            "flux_compute_s_per_motion_s": 0.16018,
+            "pi05_compute_s_per_motion_s": 0.06548,
+            "flux_advantage": 0.40876
+          }
+        }
+      }
+    },
+    "3_own_k_star_0.10": {
+      "K_flux": 2.0,
+      "K_pi05": 2.0,
+      "flux_advantage_relative_to_setting_1": 0.46875,
+      "by_gpu": {
+        "B200": {
+          "bf16": {
+            "flux_compute_s_per_motion_s": 0.30795,
+            "pi05_compute_s_per_motion_s": 0.23992,
+            "flux_advantage": 0.7791,
+            "flux_advantage_ci95": [
+              0.7791,
+              1.16866
+            ],
+            "reading": "not resolved"
+          },
+          "fp8": {
+            "flux_compute_s_per_motion_s": 0.24218,
+            "pi05_compute_s_per_motion_s": 0.23992,
+            "flux_advantage": 0.99071,
+            "flux_advantage_ci95": [
+              0.99071,
+              1.48606
+            ],
+            "reading": "not resolved"
+          }
+        },
+        "H200": {
+          "bf16": {
+            "flux_compute_s_per_motion_s": 0.45383,
+            "pi05_compute_s_per_motion_s": 0.3522,
+            "flux_advantage": 0.77607,
+            "flux_advantage_ci95": [
+              0.77607,
+              1.16411
+            ],
+            "reading": "not resolved"
+          },
+          "fp8": {
+            "flux_compute_s_per_motion_s": 0.32858,
+            "pi05_compute_s_per_motion_s": 0.3522,
+            "flux_advantage": 1.0719,
+            "flux_advantage_ci95": [
+              1.0719,
+              1.60785
+            ],
+            "reading": "FLUX cheaper per second of motion"
+          }
+        },
+        "RTX 6000 Pro": {
+          "bf16": {
+            "flux_compute_s_per_motion_s": 0.891,
+            "pi05_compute_s_per_motion_s": 0.43275,
+            "flux_advantage": 0.48569,
+            "flux_advantage_ci95": [
+              0.48569,
+              0.72854
+            ],
+            "reading": "pi0.5 cheaper per second of motion"
+          },
+          "fp8": {
+            "flux_compute_s_per_motion_s": 0.68625,
+            "pi05_compute_s_per_motion_s": 0.43275,
+            "flux_advantage": 0.6306,
+            "flux_advantage_ci95": [
+              0.6306,
+              0.9459
+            ],
+            "reading": "pi0.5 cheaper per second of motion"
+          }
+        },
+        "RTX 5090": {
+          "bf16": {
+            "flux_compute_s_per_motion_s": 1.3485,
+            "pi05_compute_s_per_motion_s": 0.2619,
+            "flux_advantage": 0.19422,
+            "flux_advantage_ci95": [
+              0.19422,
+              0.29132
+            ],
+            "reading": "pi0.5 cheaper per second of motion"
+          },
+          "fp8": {
+            "flux_compute_s_per_motion_s": 0.64073,
+            "pi05_compute_s_per_motion_s": 0.2619,
+            "flux_advantage": 0.40876,
+            "flux_advantage_ci95": [
+              0.40876,
+              0.61313
+            ],
+            "reading": "pi0.5 cheaper per second of motion"
+          }
+        }
+      },
+      "pi05_censored": false,
+      "pi05_censored_share": 0.0,
+      "note": "flux_advantage_ci95 reflects resampling of the two K* only; latencies are BFL's published medians."
+    },
+    "3_own_k_star_0.25": {
+      "K_flux": 6.0,
+      "K_pi05": 3.0,
+      "flux_advantage_relative_to_setting_1": 0.9375,
+      "by_gpu": {
+        "B200": {
+          "bf16": {
+            "flux_compute_s_per_motion_s": 0.10265,
+            "pi05_compute_s_per_motion_s": 0.15995,
+            "flux_advantage": 1.55821,
+            "flux_advantage_ci95": [
+              1.29851,
+              1.55821
+            ],
+            "reading": "FLUX cheaper per second of motion"
+          },
+          "fp8": {
+            "flux_compute_s_per_motion_s": 0.08072,
+            "pi05_compute_s_per_motion_s": 0.15995,
+            "flux_advantage": 1.98142,
+            "flux_advantage_ci95": [
+              1.65118,
+              1.98142
+            ],
+            "reading": "FLUX cheaper per second of motion"
+          }
+        },
+        "H200": {
+          "bf16": {
+            "flux_compute_s_per_motion_s": 0.15127,
+            "pi05_compute_s_per_motion_s": 0.2348,
+            "flux_advantage": 1.55214,
+            "flux_advantage_ci95": [
+              1.29345,
+              1.55214
+            ],
+            "reading": "FLUX cheaper per second of motion"
+          },
+          "fp8": {
+            "flux_compute_s_per_motion_s": 0.10952,
+            "pi05_compute_s_per_motion_s": 0.2348,
+            "flux_advantage": 2.1438,
+            "flux_advantage_ci95": [
+              1.7865,
+              2.1438
+            ],
+            "reading": "FLUX cheaper per second of motion"
+          }
+        },
+        "RTX 6000 Pro": {
+          "bf16": {
+            "flux_compute_s_per_motion_s": 0.297,
+            "pi05_compute_s_per_motion_s": 0.2885,
+            "flux_advantage": 0.97138,
+            "flux_advantage_ci95": [
+              0.80948,
+              0.97138
+            ],
+            "reading": "pi0.5 cheaper per second of motion"
+          },
+          "fp8": {
+            "flux_compute_s_per_motion_s": 0.22875,
+            "pi05_compute_s_per_motion_s": 0.2885,
+            "flux_advantage": 1.2612,
+            "flux_advantage_ci95": [
+              1.051,
+              1.2612
+            ],
+            "reading": "FLUX cheaper per second of motion"
+          }
+        },
+        "RTX 5090": {
+          "bf16": {
+            "flux_compute_s_per_motion_s": 0.4495,
+            "pi05_compute_s_per_motion_s": 0.1746,
+            "flux_advantage": 0.38843,
+            "flux_advantage_ci95": [
+              0.32369,
+              0.38843
+            ],
+            "reading": "pi0.5 cheaper per second of motion"
+          },
+          "fp8": {
+            "flux_compute_s_per_motion_s": 0.21358,
+            "pi05_compute_s_per_motion_s": 0.1746,
+            "flux_advantage": 0.81751,
+            "flux_advantage_ci95": [
+              0.68126,
+              0.81751
+            ],
+            "reading": "pi0.5 cheaper per second of motion"
+          }
+        }
+      },
+      "pi05_censored": false,
+      "pi05_censored_share": 0.0,
+      "note": "flux_advantage_ci95 reflects resampling of the two K* only; latencies are BFL's published medians."
+    },
+    "horizon_ratio_0.10": {
+      "value": 1.0,
+      "ci95": [
+        1.0,
+        1.5
+      ],
+      "valid_draws": 2000
+    },
+    "horizon_ratio_0.25": {
+      "value": 2.0,
+      "ci95": [
+        1.66667,
+        2.0
+      ],
+      "valid_draws": 2000
+    }
+  },
+  "bfl": {
+    "url": "https://bfl.ai/models/flux-3-action",
+    "latency_caption": "Table 4: Median end-to-end latency per predicted action chunk in milliseconds, by GPU and serving precision. Prompt text is cached and camera encoding is recomputed for every request.",
+    "flux_1step_ms": {
+      "B200": {
+        "bf16": 41.06,
+        "fp8": 32.29
+      },
+      "H200": {
+        "bf16": 60.51,
+        "fp8": 43.81
+      },
+      "RTX 6000 Pro": {
+        "bf16": 118.8,
+        "fp8": 91.5
+      },
+      "RTX 5090": {
+        "bf16": 179.8,
+        "fp8": 85.43
+      }
+    },
+    "pi05_bf16_ms": {
+      "B200": 31.99,
+      "H200": 46.96,
+      "RTX 6000 Pro": 57.7,
+      "RTX 5090": 34.92
+    },
+    "pi05_chunk_s": 1.0,
+    "claim": "the comparison of real-time factor, RTF = Processing time / Chunk duration, depends on the hardware. In FP8, F3A SD provides a 1.34x through 2.28x speedup over Pi0.5 in BF16 on workstation and datacenter GPUs, while on consumer GPUs such as RTX 5090 it is 1.15 - 2.42x worse in FP8 and BF16, respectively.",
+    "basis": "Note that this speed advantage is in real-time factor, not latency per call: As a WAM, it can predict a longer horizon of 2.13s of motion compared to 1.0s for Pi0.5.",
+    "executed": "our FP8 SD checkpoint executed a total of 147802 steps computed in 4741 policy calls: 31.2 steps per call, so the published success rates and real-time factors are for K close to 32."
+  },
+  "C1": {
+    "executed_rad": {
+      "flux": {
+        "value": [
+          0.03205,
+          0.03667,
+          0.04069
+        ],
+        "ci95": [
+          [
+            0.03039,
+            0.03474,
+            0.03834
+          ],
+          [
+            0.03368,
+            0.03847,
+            0.04288
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "pi05": {
+        "value": [
+          0.04937,
+          0.06189,
+          0.07884
+        ],
+        "ci95": [
+          [
+            0.04598,
+            0.05761,
+            0.07294
+          ],
+          [
+            0.05281,
+            0.06623,
+            0.08476
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "flux_minus_pi05": {
+        "value": [
+          -0.01732,
+          -0.02522,
+          -0.03815
+        ],
+        "ci95": [
+          [
+            -0.01991,
+            -0.02856,
+            -0.04273
+          ],
+          [
+            -0.01486,
+            -0.02207,
+            -0.03373
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      }
+    },
+    "by_step_rad": {
+      "flux": {
+        "value": [
+          0.02695,
+          0.03048,
+          0.03395,
+          0.03684,
+          0.03913,
+          0.04073,
+          0.04216,
+          0.04311,
+          0.04386,
+          0.04427,
+          0.04474,
+          0.0453,
+          0.0458,
+          0.04631,
+          0.04677
+        ],
+        "ci95": [
+          [
+            0.02558,
+            0.0289,
+            0.03216,
+            0.0349,
+            0.03707,
+            0.03856,
+            0.03979,
+            0.04066,
+            0.04123,
+            0.04144,
+            0.0418,
+            0.04217,
+            0.04255,
+            0.04299,
+            0.04326
+          ],
+          [
+            0.02826,
+            0.03206,
+            0.03569,
+            0.03875,
+            0.04107,
+            0.04275,
+            0.04433,
+            0.04535,
+            0.04626,
+            0.04682,
+            0.04743,
+            0.04826,
+            0.04888,
+            0.04938,
+            0.05001
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "pi05": {
+        "value": [
+          0.03838,
+          0.04575,
+          0.05329,
+          0.06008,
+          0.0662,
+          0.07175,
+          0.07737,
+          0.08231,
+          0.0865,
+          0.09062,
+          0.09477,
+          0.0986,
+          0.10218,
+          0.10566,
+          0.10917
+        ],
+        "ci95": [
+          [
+            0.03571,
+            0.0426,
+            0.04955,
+            0.0559,
+            0.06155,
+            0.06667,
+            0.0717,
+            0.07617,
+            0.07999,
+            0.0836,
+            0.08732,
+            0.09062,
+            0.09386,
+            0.09695,
+            0.09989
+          ],
+          [
+            0.04106,
+            0.04892,
+            0.05704,
+            0.06432,
+            0.07091,
+            0.07677,
+            0.08285,
+            0.08821,
+            0.09297,
+            0.09741,
+            0.10208,
+            0.10629,
+            0.11036,
+            0.11431,
+            0.1186
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "flux_minus_pi05": {
+        "value": [
+          -0.01144,
+          -0.01527,
+          -0.01934,
+          -0.02324,
+          -0.02707,
+          -0.03102,
+          -0.0352,
+          -0.0392,
+          -0.04264,
+          -0.04635,
+          -0.05003,
+          -0.0533,
+          -0.05638,
+          -0.05935,
+          -0.06241
+        ],
+        "ci95": [
+          [
+            -0.01349,
+            -0.01766,
+            -0.0222,
+            -0.02644,
+            -0.03065,
+            -0.03492,
+            -0.03959,
+            -0.044,
+            -0.04781,
+            -0.05185,
+            -0.05595,
+            -0.05955,
+            -0.06284,
+            -0.06635,
+            -0.06976
+          ],
+          [
+            -0.00942,
+            -0.01299,
+            -0.01661,
+            -0.02022,
+            -0.02374,
+            -0.02731,
+            -0.03097,
+            -0.03448,
+            -0.03763,
+            -0.04102,
+            -0.04433,
+            -0.04708,
+            -0.04992,
+            -0.05246,
+            -0.05511
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000
+        ]
+      }
+    },
+    "hold_by_step_rad": {
+      "value": [
+        0.05378,
+        0.06569,
+        0.07789,
+        0.08976,
+        0.10132,
+        0.11281,
+        0.12428,
+        0.13523,
+        0.14569,
+        0.15585,
+        0.16591,
+        0.17571,
+        0.18513,
+        0.19427,
+        0.20319
+      ],
+      "ci95": [
+        [
+          0.05061,
+          0.0616,
+          0.07296,
+          0.08395,
+          0.09459,
+          0.10519,
+          0.11585,
+          0.12599,
+          0.13568,
+          0.14511,
+          0.15443,
+          0.16332,
+          0.17201,
+          0.18052,
+          0.18871
+        ],
+        [
+          0.05689,
+          0.06964,
+          0.08268,
+          0.09538,
+          0.10771,
+          0.12006,
+          0.13236,
+          0.14395,
+          0.15517,
+          0.16603,
+          0.17673,
+          0.18722,
+          0.19721,
+          0.20693,
+          0.21645
+        ]
+      ],
+      "valid_draws": [
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000
+      ]
+    },
+    "flux_full_plan_rad": {
+      "value": 0.0461,
+      "ci95": [
+        0.04301,
+        0.04905
+      ],
+      "valid_draws": 2000
+    },
+    "flux_full_plan_minus_pi05_15_rad": {
+      "value": -0.03274,
+      "ci95": [
+        -0.03735,
+        -0.02822
+      ],
+      "valid_draws": 2000
+    }
+  },
+  "C2": {
+    "delta_rad": {
+      "flux": {
+        "value": [
+          0.01127,
+          0.01574,
+          0.01842
+        ],
+        "ci95": [
+          [
+            0.01037,
+            0.01398,
+            0.01578
+          ],
+          [
+            0.01213,
+            0.01736,
+            0.02101
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "pi05": {
+        "value": [
+          0.02797,
+          0.0492,
+          0.06688
+        ],
+        "ci95": [
+          [
+            0.02575,
+            0.04506,
+            0.06098
+          ],
+          [
+            0.03003,
+            0.05313,
+            0.07263
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "flux_minus_pi05": {
+        "value": [
+          -0.0167,
+          -0.03346,
+          -0.04846
+        ],
+        "ci95": [
+          [
+            -0.0186,
+            -0.03693,
+            -0.05315
+          ],
+          [
+            -0.0149,
+            -0.02993,
+            -0.04377
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      }
+    },
+    "delta_deg": {
+      "flux": {
+        "value": [
+          0.64557,
+          0.90176,
+          1.05556
+        ],
+        "ci95": [
+          [
+            0.59411,
+            0.80078,
+            0.90436
+          ],
+          [
+            0.69525,
+            0.9944,
+            1.20374
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "pi05": {
+        "value": [
+          1.60258,
+          2.81868,
+          3.8322
+        ],
+        "ci95": [
+          [
+            1.47534,
+            2.5819,
+            3.49397
+          ],
+          [
+            1.72053,
+            3.0441,
+            4.16153
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "flux_minus_pi05": {
+        "value": [
+          -0.95701,
+          -1.91693,
+          -2.77664
+        ],
+        "ci95": [
+          [
+            -1.06553,
+            -2.11612,
+            -3.04518
+          ],
+          [
+            -0.85391,
+            -1.71459,
+            -2.50802
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      }
+    },
+    "delta_relative": {
+      "flux": {
+        "value": [
+          0.40304,
+          0.556,
+          0.65056
+        ],
+        "ci95": [
+          [
+            0.37686,
+            0.49315,
+            0.55798
+          ],
+          [
+            0.42911,
+            0.61748,
+            0.74531
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "pi05": {
+        "value": [
+          0.7224,
+          1.25809,
+          1.72003
+        ],
+        "ci95": [
+          [
+            0.68161,
+            1.17183,
+            1.58485
+          ],
+          [
+            0.76263,
+            1.33983,
+            1.85779
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "flux_minus_pi05": {
+        "value": [
+          -0.31936,
+          -0.70209,
+          -1.06947
+        ],
+        "ci95": [
+          [
+            -0.36765,
+            -0.77865,
+            -1.18606
+          ],
+          [
+            -0.27193,
+            -0.62474,
+            -0.9546
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      }
+    },
+    "excess": {
+      "flux": {
+        "value": [
+          0.0,
+          0.05038,
+          0.10076,
+          0.15114,
+          0.20152,
+          0.24148,
+          0.27549,
+          0.30577,
+          0.33357,
+          0.35818,
+          0.38046,
+          0.401,
+          0.4202,
+          0.43665,
+          0.45091
+        ],
+        "ci95": [
+          [
+            0.0,
+            0.04711,
+            0.09422,
+            0.14132,
+            0.18843,
+            0.22516,
+            0.25574,
+            0.2827,
+            0.30646,
+            0.32742,
+            0.346,
+            0.3619,
+            0.37697,
+            0.38991,
+            0.40194
+          ],
+          [
+            0.0,
+            0.05364,
+            0.10728,
+            0.16092,
+            0.21455,
+            0.25773,
+            0.2952,
+            0.32859,
+            0.36051,
+            0.38878,
+            0.41506,
+            0.43972,
+            0.46252,
+            0.48264,
+            0.50016
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "pi05": {
+        "value": [
+          0.0,
+          0.0903,
+          0.1806,
+          0.2709,
+          0.3612,
+          0.44372,
+          0.5218,
+          0.59709,
+          0.67054,
+          0.74084,
+          0.80886,
+          0.87517,
+          0.94016,
+          0.99586,
+          1.04414
+        ],
+        "ci95": [
+          [
+            0.0,
+            0.0852,
+            0.1704,
+            0.25561,
+            0.34081,
+            0.41796,
+            0.49161,
+            0.56227,
+            0.63019,
+            0.6955,
+            0.75869,
+            0.81885,
+            0.87817,
+            0.9283,
+            0.97211
+          ],
+          [
+            0.0,
+            0.09533,
+            0.19066,
+            0.28599,
+            0.38131,
+            0.46883,
+            0.55125,
+            0.63104,
+            0.70915,
+            0.78488,
+            0.85779,
+            0.93044,
+            1.00122,
+            1.0617,
+            1.11475
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "flux_minus_pi05": {
+        "value": [
+          0.0,
+          -0.03992,
+          -0.07984,
+          -0.11976,
+          -0.15968,
+          -0.20224,
+          -0.24631,
+          -0.29132,
+          -0.33696,
+          -0.38266,
+          -0.4284,
+          -0.47417,
+          -0.51996,
+          -0.55921,
+          -0.59323
+        ],
+        "ci95": [
+          [
+            0.0,
+            -0.04596,
+            -0.09191,
+            -0.13787,
+            -0.18383,
+            -0.23104,
+            -0.2789,
+            -0.32778,
+            -0.37719,
+            -0.42695,
+            -0.4762,
+            -0.52713,
+            -0.57713,
+            -0.61907,
+            -0.65656
+          ],
+          [
+            0.0,
+            -0.03399,
+            -0.06798,
+            -0.10197,
+            -0.13596,
+            -0.17409,
+            -0.21385,
+            -0.25486,
+            -0.29688,
+            -0.33966,
+            -0.38127,
+            -0.4225,
+            -0.46465,
+            -0.50024,
+            -0.53126
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000
+        ]
+      }
+    },
+    "fresh_rad": {
+      "flux": {
+        "value": [
+          0.02796,
+          0.02831,
+          0.02832
+        ],
+        "ci95": [
+          [
+            0.02658,
+            0.02689,
+            0.0268
+          ],
+          [
+            0.02931,
+            0.02976,
+            0.02981
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "pi05": {
+        "value": [
+          0.03872,
+          0.0391,
+          0.03889
+        ],
+        "ci95": [
+          [
+            0.03592,
+            0.03617,
+            0.03582
+          ],
+          [
+            0.04155,
+            0.04202,
+            0.04192
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "flux_minus_pi05": {
+        "value": [
+          -0.01076,
+          -0.0108,
+          -0.01057
+        ],
+        "ci95": [
+          [
+            -0.01306,
+            -0.01309,
+            -0.013
+          ],
+          [
+            -0.00865,
+            -0.00858,
+            -0.00826
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      }
+    },
+    "fresh_closer": {
+      "flux": {
+        "value": [
+          0.74429,
+          0.76704,
+          0.77455
+        ],
+        "ci95": [
+          [
+            0.72282,
+            0.74103,
+            0.74553
+          ],
+          [
+            0.76433,
+            0.79167,
+            0.8004
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "pi05": {
+        "value": [
+          0.81432,
+          0.88915,
+          0.93914
+        ],
+        "ci95": [
+          [
+            0.79707,
+            0.87446,
+            0.926
+          ],
+          [
+            0.82996,
+            0.90206,
+            0.9511
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "flux_minus_pi05": {
+        "value": [
+          -0.07002,
+          -0.12211,
+          -0.16459
+        ],
+        "ci95": [
+          [
+            -0.09308,
+            -0.15186,
+            -0.19317
+          ],
+          [
+            -0.04764,
+            -0.09355,
+            -0.13938
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      }
+    },
+    "k_star_0.10": {
+      "flux": {
+        "value": 2.0,
+        "ci95": [
+          2.0,
+          3.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "2": 0.5855,
+          "3": 0.4145
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "2 [2, 3]"
+      },
+      "pi05": {
+        "value": 2.0,
+        "ci95": [
+          2.0,
+          2.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "2": 1.0
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "2 [2, 2]"
+      },
+      "flux_minus_pi05": {
+        "value": 0.0,
+        "ci95": [
+          0.0,
+          1.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "0": 0.5855,
+          "1": 0.4145
+        },
+        "unidentified_share": 0.0,
+        "status": "exact",
+        "ci95_note": "empirical quantiles"
+      },
+      "flux_native": {
+        "value": 2.0,
+        "ci95": [
+          2.0,
+          3.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "2": 0.5855,
+          "3": 0.4145
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "2 [2, 3]"
+      }
+    },
+    "k_star_0.25": {
+      "flux": {
+        "value": 6.0,
+        "ci95": [
+          5.0,
+          6.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "5": 0.1435,
+          "6": 0.851,
+          "7": 0.0055
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "6 [5, 6]"
+      },
+      "pi05": {
+        "value": 3.0,
+        "ci95": [
+          3.0,
+          3.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "3": 0.997,
+          "4": 0.003
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "3 [3, 3]"
+      },
+      "flux_minus_pi05": {
+        "value": 3.0,
+        "ci95": [
+          2.0,
+          3.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "2": 0.146,
+          "3": 0.849,
+          "4": 0.005
+        },
+        "unidentified_share": 0.0,
+        "status": "exact",
+        "ci95_note": "empirical quantiles"
+      },
+      "flux_native": {
+        "value": 6.0,
+        "ci95": [
+          5.0,
+          6.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "5": 0.1435,
+          "6": 0.851,
+          "7": 0.0055
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "6 [5, 6]"
+      }
+    },
+    "excess_rad": {
+      "flux": {
+        "value": [
+          0.0,
+          0.00141,
+          0.00282,
+          0.00423,
+          0.00563,
+          0.00676,
+          0.00772,
+          0.00858,
+          0.00938,
+          0.01008,
+          0.01072,
+          0.0113,
+          0.01185,
+          0.01232,
+          0.01273
+        ],
+        "ci95": [
+          [
+            0.0,
+            0.0013,
+            0.00259,
+            0.00389,
+            0.00518,
+            0.00622,
+            0.0071,
+            0.00786,
+            0.00855,
+            0.00916,
+            0.00969,
+            0.01016,
+            0.01061,
+            0.011,
+            0.01131
+          ],
+          [
+            0.0,
+            0.00152,
+            0.00303,
+            0.00455,
+            0.00607,
+            0.00729,
+            0.00834,
+            0.00927,
+            0.01015,
+            0.01096,
+            0.01169,
+            0.01237,
+            0.01302,
+            0.01357,
+            0.01407
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "pi05": {
+        "value": [
+          0.0,
+          0.0035,
+          0.00699,
+          0.01049,
+          0.01399,
+          0.0172,
+          0.02026,
+          0.02321,
+          0.0261,
+          0.02885,
+          0.0315,
+          0.03408,
+          0.03661,
+          0.03877,
+          0.04064
+        ],
+        "ci95": [
+          [
+            0.0,
+            0.00322,
+            0.00644,
+            0.00966,
+            0.01287,
+            0.01584,
+            0.01865,
+            0.02138,
+            0.02403,
+            0.02653,
+            0.02897,
+            0.03131,
+            0.03365,
+            0.03559,
+            0.03735
+          ],
+          [
+            0.0,
+            0.00375,
+            0.00751,
+            0.01126,
+            0.01501,
+            0.01845,
+            0.02176,
+            0.02496,
+            0.02807,
+            0.03104,
+            0.03391,
+            0.03665,
+            0.03941,
+            0.0418,
+            0.04381
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "flux_minus_pi05": {
+        "value": [
+          0.0,
+          -0.00209,
+          -0.00418,
+          -0.00626,
+          -0.00835,
+          -0.01044,
+          -0.01253,
+          -0.01462,
+          -0.01672,
+          -0.01877,
+          -0.02078,
+          -0.02278,
+          -0.02475,
+          -0.02645,
+          -0.02791
+        ],
+        "ci95": [
+          [
+            0.0,
+            -0.00232,
+            -0.00465,
+            -0.00697,
+            -0.0093,
+            -0.0116,
+            -0.01389,
+            -0.01619,
+            -0.01847,
+            -0.0207,
+            -0.02288,
+            -0.02507,
+            -0.02724,
+            -0.02909,
+            -0.0307
+          ],
+          [
+            0.0,
+            -0.00186,
+            -0.00373,
+            -0.00559,
+            -0.00745,
+            -0.00934,
+            -0.01121,
+            -0.01308,
+            -0.01495,
+            -0.01679,
+            -0.01863,
+            -0.02045,
+            -0.02227,
+            -0.02382,
+            -0.02517
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000
+        ]
+      }
+    }
+  },
+  "C3": {
+    "delta_rad": {
+      "flux": {
+        "value": [
+          0.00414,
+          0.00625,
+          null
+        ],
+        "ci95": [
+          [
+            0.00295,
+            0.00414,
+            null
+          ],
+          [
+            0.00521,
+            0.00819,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      },
+      "pi05": {
+        "value": [
+          0.02128,
+          0.0393,
+          null
+        ],
+        "ci95": [
+          [
+            0.01896,
+            0.03491,
+            null
+          ],
+          [
+            0.02344,
+            0.04342,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      },
+      "flux_minus_pi05": {
+        "value": [
+          -0.01715,
+          -0.03305,
+          null
+        ],
+        "ci95": [
+          [
+            -0.01918,
+            -0.03663,
+            null
+          ],
+          [
+            -0.01508,
+            -0.02931,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      }
+    },
+    "delta_deg": {
+      "flux": {
+        "value": [
+          0.23702,
+          0.35838,
+          null
+        ],
+        "ci95": [
+          [
+            0.16899,
+            0.23692,
+            null
+          ],
+          [
+            0.29823,
+            0.46898,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      },
+      "pi05": {
+        "value": [
+          1.21936,
+          2.25175,
+          null
+        ],
+        "ci95": [
+          [
+            1.0864,
+            2.00028,
+            null
+          ],
+          [
+            1.34303,
+            2.48797,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      },
+      "flux_minus_pi05": {
+        "value": [
+          -0.98234,
+          -1.89337,
+          null
+        ],
+        "ci95": [
+          [
+            -1.09874,
+            -2.09885,
+            null
+          ],
+          [
+            -0.86381,
+            -1.67925,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      }
+    },
+    "delta_relative": {
+      "flux": {
+        "value": [
+          0.10339,
+          0.1563,
+          null
+        ],
+        "ci95": [
+          [
+            0.07383,
+            0.10307,
+            null
+          ],
+          [
+            0.13044,
+            0.20578,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      },
+      "pi05": {
+        "value": [
+          0.32148,
+          0.59629,
+          null
+        ],
+        "ci95": [
+          [
+            0.29151,
+            0.54049,
+            null
+          ],
+          [
+            0.34768,
+            0.65135,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      },
+      "flux_minus_pi05": {
+        "value": [
+          -0.21808,
+          -0.43999,
+          null
+        ],
+        "ci95": [
+          [
+            -0.247,
+            -0.48899,
+            null
+          ],
+          [
+            -0.19134,
+            -0.39327,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      }
+    },
+    "excess": {
+      "flux": {
+        "value": [
+          0.0,
+          0.01292,
+          0.02585,
+          0.03877,
+          0.0517,
+          0.06252,
+          0.07214,
+          0.081,
+          0.08937,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "ci95": [
+          [
+            0.0,
+            0.00923,
+            0.01846,
+            0.02769,
+            0.03692,
+            0.04455,
+            0.05096,
+            0.05676,
+            0.06187,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            0.0,
+            0.01631,
+            0.03261,
+            0.04892,
+            0.06522,
+            0.07902,
+            0.09141,
+            0.10328,
+            0.11462,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "pi05": {
+        "value": [
+          0.0,
+          0.04018,
+          0.08037,
+          0.12055,
+          0.16074,
+          0.19898,
+          0.23611,
+          0.27254,
+          0.30851,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "ci95": [
+          [
+            0.0,
+            0.03644,
+            0.07288,
+            0.10932,
+            0.14576,
+            0.1804,
+            0.21432,
+            0.24733,
+            0.28021,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            0.0,
+            0.04346,
+            0.08692,
+            0.13038,
+            0.17384,
+            0.21472,
+            0.25487,
+            0.29438,
+            0.33368,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "flux_minus_pi05": {
+        "value": [
+          0.0,
+          -0.02726,
+          -0.05452,
+          -0.08178,
+          -0.10904,
+          -0.13646,
+          -0.16397,
+          -0.19154,
+          -0.21915,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "ci95": [
+          [
+            0.0,
+            -0.03087,
+            -0.06175,
+            -0.09262,
+            -0.1235,
+            -0.1532,
+            -0.18305,
+            -0.21347,
+            -0.24351,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            0.0,
+            -0.02392,
+            -0.04783,
+            -0.07175,
+            -0.09567,
+            -0.12008,
+            -0.14521,
+            -0.17023,
+            -0.19549,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "fresh_rad": {
+      "flux": {
+        "value": [
+          0.04001,
+          0.04002,
+          null
+        ],
+        "ci95": [
+          [
+            0.03784,
+            0.03776,
+            null
+          ],
+          [
+            0.04205,
+            0.04218,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      },
+      "pi05": {
+        "value": [
+          0.0662,
+          0.06591,
+          null
+        ],
+        "ci95": [
+          [
+            0.06128,
+            0.06089,
+            null
+          ],
+          [
+            0.07097,
+            0.07086,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      },
+      "flux_minus_pi05": {
+        "value": [
+          -0.02619,
+          -0.02589,
+          null
+        ],
+        "ci95": [
+          [
+            -0.02998,
+            -0.02982,
+            null
+          ],
+          [
+            -0.02265,
+            -0.02225,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      }
+    },
+    "fresh_closer": {
+      "flux": {
+        "value": [
+          0.60944,
+          0.61055,
+          null
+        ],
+        "ci95": [
+          [
+            0.58619,
+            0.57772,
+            null
+          ],
+          [
+            0.63026,
+            0.6396,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      },
+      "pi05": {
+        "value": [
+          0.6971,
+          0.78186,
+          null
+        ],
+        "ci95": [
+          [
+            0.67813,
+            0.76111,
+            null
+          ],
+          [
+            0.71269,
+            0.80013,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      },
+      "flux_minus_pi05": {
+        "value": [
+          -0.08766,
+          -0.17131,
+          null
+        ],
+        "ci95": [
+          [
+            -0.11416,
+            -0.20347,
+            null
+          ],
+          [
+            -0.05903,
+            -0.13943,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      }
+    },
+    "k_star_0.10": {
+      "flux": {
+        "value": null,
+        "ci95": [
+          7.0,
+          8.0
+        ],
+        "valid_draws": 392,
+        "distribution": {
+          "6": 0.0015,
+          "7": 0.0415,
+          "8": 0.153
+        },
+        "unidentified_share": 0.804,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "not identified [7, 8]"
+      },
+      "pi05": {
+        "value": 3.0,
+        "ci95": [
+          3.0,
+          3.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "3": 1.0
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "3 [3, 3]"
+      },
+      "flux_minus_pi05": {
+        "value": null,
+        "ci95": [
+          4.0,
+          5.0
+        ],
+        "valid_draws": 392,
+        "distribution": {
+          "3": 0.0015,
+          "4": 0.0415,
+          "5": 0.153
+        },
+        "unidentified_share": 0.804,
+        "status": "not identified",
+        "ci95_note": "empirical quantiles"
+      }
+    },
+    "k_star_0.25": {
+      "flux": {
+        "value": null,
+        "ci95": [
+          null,
+          null
+        ],
+        "valid_draws": 0,
+        "distribution": {},
+        "unidentified_share": 1.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "not identified [not identified, not identified]"
+      },
+      "pi05": {
+        "value": 7.0,
+        "ci95": [
+          6.0,
+          8.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "6": 0.0775,
+          "7": 0.8865,
+          "8": 0.036
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "7 [6, 8]"
+      },
+      "flux_minus_pi05": {
+        "value": null,
+        "ci95": [
+          null,
+          null
+        ],
+        "valid_draws": 0,
+        "distribution": {},
+        "unidentified_share": 1.0,
+        "status": "not identified",
+        "ci95_note": "empirical quantiles"
+      }
+    },
+    "excess_rad": {
+      "flux": {
+        "value": [
+          0.0,
+          0.00052,
+          0.00103,
+          0.00155,
+          0.00207,
+          0.0025,
+          0.00289,
+          0.00324,
+          0.00358,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "ci95": [
+          [
+            0.0,
+            0.00037,
+            0.00074,
+            0.00111,
+            0.00147,
+            0.00178,
+            0.00203,
+            0.00228,
+            0.00249,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            0.0,
+            0.00065,
+            0.0013,
+            0.00195,
+            0.0026,
+            0.00315,
+            0.00364,
+            0.00411,
+            0.00457,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "pi05": {
+        "value": [
+          0.0,
+          0.00266,
+          0.00532,
+          0.00798,
+          0.01064,
+          0.01317,
+          0.01561,
+          0.01801,
+          0.02038,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "ci95": [
+          [
+            0.0,
+            0.00237,
+            0.00474,
+            0.00711,
+            0.00948,
+            0.01173,
+            0.01392,
+            0.01604,
+            0.01816,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            0.0,
+            0.00293,
+            0.00586,
+            0.00879,
+            0.01172,
+            0.01449,
+            0.01715,
+            0.0198,
+            0.02238,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "flux_minus_pi05": {
+        "value": [
+          0.0,
+          -0.00214,
+          -0.00429,
+          -0.00643,
+          -0.00857,
+          -0.01066,
+          -0.01273,
+          -0.01477,
+          -0.0168,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "ci95": [
+          [
+            0.0,
+            -0.0024,
+            -0.00479,
+            -0.00719,
+            -0.00959,
+            -0.01188,
+            -0.01416,
+            -0.01641,
+            -0.01867,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            0.0,
+            -0.00188,
+            -0.00377,
+            -0.00565,
+            -0.00754,
+            -0.0094,
+            -0.01128,
+            -0.0131,
+            -0.01491,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  }
+}

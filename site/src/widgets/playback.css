@@ -1,0 +1,21 @@
+@keyframes stage-sweep { from { background-position: 100% 0 } to { background-position: 0 0 } }
+@keyframes stage-draw { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+@media (prefers-reduced-motion: no-preference) {
+  .stage-progress, .stage-highlight { position: absolute; pointer-events: none; color: var(--progress-color, currentColor) }
+  .stage-progress { inset: -1px }
+  .stage-progress svg { display: block; transform: scaleY(-1) }
+  .stage-progress rect {
+    width: calc(100% - 2px); height: calc(100% - 2px); rx: calc(var(--stage-radius, var(--r)) - 1px);
+    stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1;
+    animation: stage-draw linear both;
+  }
+  .stage-highlight {
+    inset: 0; border-radius: inherit; opacity: .14;
+    background: linear-gradient(90deg, currentColor 45%, transparent 50%) 100% 0 / 200% 100%;
+    animation: stage-sweep linear both;
+  }
+  .stage-trace {
+    stroke-dasharray: 1; stroke-linecap: round;
+    animation: stage-draw cubic-bezier(.15, .33, .65, .78) both;
+  }
+}

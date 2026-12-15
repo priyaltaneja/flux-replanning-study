@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <defs>
+    <linearGradient id="base">
+      <stop stop-color="#7854cc"/><stop offset=".19" stop-color="#d6c2ff"/>
+      <stop offset=".5" stop-color="#9e78f5"/><stop offset="1" stop-color="#4b268e"/>
+    </linearGradient>
+    <linearGradient id="link" x2="0" y2="1">
+      <stop stop-color="#faf5ff"/><stop offset=".26" stop-color="#d9c6ff"/>
+      <stop offset=".64" stop-color="#a787f8"/><stop offset="1" stop-color="#6649ba"/>
+    </linearGradient>
+    <radialGradient id="cap" cx=".28" cy=".14" r=".92">
+      <stop stop-color="#fff"/><stop offset=".43" stop-color="#cfb3ff"/>
+      <stop offset="1" stop-color="#7141ca"/>
+    </radialGradient>
+    <linearGradient id="steel" x2=".45" y2="1">
+      <stop stop-color="#fff"/><stop offset=".5" stop-color="#d6d8f9"/><stop offset="1" stop-color="#7c78a3"/>
+    </linearGradient>
+    <g id="joint">
+      <circle cx="4" cy="2" r="13" fill="#422575"/>
+      <circle r="13" fill="url(#cap)"/>
+      <circle r="8.8" fill="#352058"/>
+      <circle cy="1" r="6.8" fill="url(#steel)"/>
+      <circle r="3.5" fill="#6845ad"/>
+    </g>
+  </defs>
+  <path d="M2 79h48v9c-2 10-46 10-48 0Z" fill="url(#base)"/>
+  <ellipse cx="26" cy="79" rx="24" ry="7" fill="url(#cap)"/>
+  <path d="M9 78l3-16h27l4 16c-3 6-31 6-34 0" fill="url(#base)"/>
+  <path d="M10 77q16 6 32 0" stroke="#4f3288" stroke-width="3"/>
+  <g transform="translate(23 59) rotate(-67)">
+    <rect x="1" y="-9" width="49" height="24" rx="9" fill="#43276f"/>
+    <rect y="-11" width="49" height="21" rx="8" fill="url(#link)"/>
+  </g>
+  <use href="#joint" transform="translate(22 59) scale(1.12)"/>
+  <g transform="translate(42 15) rotate(31)">
+    <rect y="-8" width="42" height="22" rx="9" fill="#47287c"/>
+    <rect y="-10" width="42" height="19" rx="8" fill="url(#link)"/>
+  </g>
+  <use href="#joint" x="42" y="15"/>
+  <path d="M63 58l-6 12 7 9m22-21 6 12-7 9" stroke="#51446f" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M62 57l-6 12 7 9m22-21 6 12-7 9" stroke="url(#steel)" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M67 38h16v16H67z" fill="url(#base)"/>
+  <rect x="59" y="50" width="30" height="10" rx="4" fill="url(#link)"/>
+  <use href="#joint" transform="translate(74 35) scale(.81)"/>
+</svg>

@@ -1,0 +1,24 @@
+Sun Dec 13 06:23:14 UTC 2026
+996741fefda2e5a880eed5e6c5052ea07471027f9236a80ace82edf603b90ef6  horizon.py
+59ed83f70ad66806c676c54462e84e55b9432d90063336d0ad576dd115038b95  analyze.py
+559886a28b6694d70f45f2e28b5f7865b4c4c72a93f545c455f8f4418a0615f2  tests/test_horizon.py
+--- v2 after independent review
+Sun Dec 13 06:32:38 UTC 2026
+04c8ddc9e99d9e9b14eb9a93bd44cb3c2e28664724568bfc1ed762abc6ce6bc9  horizon.py
+98d61fad7cbd9bb398d2e9881606110a8ef47146fe8852bce65eba7cb66d2466  analyze.py
+1a88360d5a6e99b8e00a9c7b22c2e2c7a1539ca68c4b71a16b0bb2ff2bf93bdb  tests/test_horizon.py
+--- v3 POST-DATA, output removal only. Made after both models' data and the head-to-head existed; not a pre-registered change.
+2026-12-13T21:42:23Z
+baf1b55a31432888ceda46cde51839fab9fdea0f9b9d4b6e9c0965d4e3c1d570  horizon.py
+6aae5b4e2b3be681846319081c72edd3659924a0fde560067556a2e38cbe710a  analyze.py
+d404cc2402957444356440588aa994a83e35bfc3fa73650ae60db8f904de3a5a  tests/test_horizon.py
+6fd0aeff377a49d9b7e210b2504789a53adf254dd2da7518d99147ad255abeeb  tests/test_compare.py
+a6918831f88fd7ebcf34056dbb7d78f8510c3850b587f19fd87fb4d3b894a0f9  outputs/horizon/results.json
+4008b6a5ec8b0d0e7b8284116887650c5d1f1d8d8fda81b4b31d3af4ee802a2a  outputs/horizon/horizon.png
+213fa8c2ccc6dcde31b44e613faaeb42bd84b048f97c15458d8735bf50f0489d  outputs/horizon-pi05/results.json
+What changed and why:
+- analyze.py no longer writes single-model sizing. It costed a shortened FLUX plan against pi0.5's full 15-step plan, which holds the two models to different standards. Sizing is now only in compare.py (frozen before pi0.5 data), where both models get the same treatment.
+- Removed from outputs/horizon/results.json: sizing.note, sizing.bfl_published, sizing.measured.rows, and the last caveat (index 6, the sizing caveat). Removed from outputs/horizon-pi05/results.json: sizing.measured.rows and the same caveat.
+- Nothing else changed. For both files, the previous JSON minus exactly those keys re-serialises to the new file byte for byte (previous SHA-256: 1dc9fef53bdc63d89b6fe97117427f1cd9872f4594ac5aa05d791f4859a0d227 horizon, 7e9fb7e041034bc3fa2b5cb1075c842079a39fdb5adc6be963b7522b7de84c68 horizon-pi05). horizon.png is byte-identical to the previous figure.
+- No estimator was touched: horizon.py is unchanged from the hash frozen in outputs/compare/freeze.txt, and compare.py is unchanged (9363c15b93942ff303990694ac983bd42e8067ffbb32e55183ea10f6a8ecb990). Rerunning compare.py reproduces outputs/compare/results.json and compare.png byte for byte.
+- Tests: the single-model sizing test was deleted; the end-to-end tests now assert that sizing holds only the measured latency. tests/test_compare.py changed in one assertion for the same reason.

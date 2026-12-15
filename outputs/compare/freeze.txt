@@ -1,0 +1,23 @@
+Analysis for the FLUX 3 Action vs pi0.5 comparison, frozen before any pi0.5 parquet existed locally (outputs/horizon-pi05: absent).
+2026-12-13T20:46:53Z
+4564285293aabbf4e57b012c1afb9478f5c764ed9977efbb42d059d06af8f81f  horizon.py
+7534d7c26e2a82ee0827ba4291c63150117556b4ed12e04bc3715fb2cf77e8f6  analyze.py
+031b07a1f8c25df953c21daf7423dcb3826b5c81801e42dbb6bfa28b3b295bc7  compare.py
+fae001435ecb533b38e0f5675803b8e3c7fb31c9cb0facd27299629b14353837  tests/test_horizon.py
+b97f1c30333e0bbdce6aa7dd8913729fc301e065a548e6712421fd18ee65126f  tests/test_compare.py
+--- v2 after independent pre-data review (one blocker, four should-fixes, one nit); still before any pi0.5 parquet existed locally (outputs/horizon-pi05: absent). Estimators of C1, D2 and D3 unchanged.
+2026-12-13T20:57:39Z
+baf1b55a31432888ceda46cde51839fab9fdea0f9b9d4b6e9c0965d4e3c1d570  horizon.py
+7534d7c26e2a82ee0827ba4291c63150117556b4ed12e04bc3715fb2cf77e8f6  analyze.py
+9363c15b93942ff303990694ac983bd42e8067ffbb32e55183ea10f6a8ecb990  compare.py
+fae001435ecb533b38e0f5675803b8e3c7fb31c9cb0facd27299629b14353837  tests/test_horizon.py
+cbae39fa3c541eb10322bd64c6a06e24c7f8655013a6fd3fa999916f4192fd13  tests/test_compare.py
+Changes and why:
+- Blocker, decision text: C2 statements now say only what D2 measures (mean relative extra error over 8 executed steps). D2's sign does not order K* (curves can cross) and implies nothing about cost; every cost reading comes from sizing settings 2 and 3, with a per-GPU reading of flux_advantage against 1 and its ratio to setting 1.
+- "No clear difference" became "not resolved" (not evidence of equality); a quantity that cannot be computed is "undefined", kept apart from "not resolved".
+- A called direction carries its scale in the verdict string and the figure ("on both scales" / "relative scale only"); opposite signs call nothing, and C3 is then n/a.
+- Censored K*: intervals are empirical, non-interpolated quantiles of the resamples with censored ends flagged, so 14.975 cannot print as 15. K* differences are exact, a one-sided bound, or undetermined when both sides are censored. Applies to pi0.5 and compare.py only; FLUX's own results.json keeps its original percentiles and reproduces byte-for-byte.
+- Completeness check: a production run raises unless 160 episodes, 2,169 main plans, 482 second-seed plans, 5,061 pairs, zero dropped rows, identical seeds and state, 32-step FLUX and the named pi0.5 checkpoint. --synthetic / expect=None is for tests.
+- ExcessRad (D2abs, radians) is supported by pair counts, not by a nonzero fresh error.
+- Sizing keeps exact 32/15 arithmetic and notes that BFL's 1.34x/2.28x round the horizon to 2.13 s.
+--- POST-DATA note, 2026-12-13T21:42:23Z. The hashes above are untouched and compare.py is unchanged. analyze.py, tests/test_horizon.py and tests/test_compare.py were edited after the data to delete single-model sizing output (removal only; no estimator, and nothing compare.py imports, changed). New hashes and the full record are in outputs/horizon/freeze.txt (v3). Rerunning compare.py still reproduces results.json (77040eb8a64b7abb9f887a2931bf1fbf47e5ef9edd8e2bfa8957bfc0eebca0e5) byte for byte.

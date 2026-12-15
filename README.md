@@ -1,55 +1,59 @@
-# How late can a FLUX 3 Action camera be?
+# How often should a robot replan?
 
-**Question.** How much camera lag does FLUX 3 Action absorb before its commands leave its own seed-noise band, and does anything it already computes reveal the mismatch?
+[Read the interactive study](https://flux-replanning-study.priyaltaneja15.workers.dev/) · [Explore one recorded command](https://flux-replanning-study.priyaltaneja15.workers.dev/#snapshots) · [View the results](outputs/compare/results.json)
 
-**Why.** On a real robot the camera pipeline (exposure, encode, transport) lags the joint encoders, and a stream can stall outright. FLUX conditions on one frame per camera plus the current joint state, so it sees a stale image next to a fresh state and has no way to tell.
+FLUX 3 Action predicts 32 commands per call and π0.5 predicts 15. How much GPU time does FLUX save if the robot uses only the first K commands before replanning? On an H200, its estimated advantage falls from **2.29× to 1.07×** when both models keep two commands.
 
-**Method.** Offline, on real DROID episodes from BFL's pinned sample: at each anchor time `t`, feed the image from `t − δ` with the state from `t`, and compare the 32-step command chunk to the aligned one.
+## What the replay measured
 
-| δ (frames at 15 Hz) | Lag | Condition |
-|---|---|---|
-| +1, +3, +6 | 67, 200, 400 ms | camera late, state fresh |
-| +30 | 2 s | frozen stream |
-| −3, −6 | −200, −400 ms | control: image ahead of state |
-| 0, second seed | – | noise floor: same inputs, new sampling seed |
+I replayed 160 DROID training recordings from four labs. Neither model controlled the arm. The scores measure agreement with the operator, not task success or safety.
 
-Up to 16 episodes × 10 anchors (5 high-motion, one of them at a gripper transition; 5 low-motion; ≥33 frames apart) × 14 predictions. Low-motion anchors are the negative control: a late image of a still scene should stay at the floor.
+- **Accuracy:** Across 2,169 matched snapshots, mean error over the first eight commands was 0.037 rad for FLUX and 0.062 rad for π0.5. Each error is the root mean square difference across seven joint angles, excluding the gripper.
+- **Replanning:** I compared older and fresh predictions against the same recorded command in 5,061 pairs per model. Keeping eight commands added an estimated 31% error for FLUX and 60% for π0.5 relative to fresh predictions. I measured gaps of 4, 8 and 12 steps and interpolated from zero to estimate the [cutoffs](https://flux-replanning-study.priyaltaneja15.workers.dev/#results).
 
-## Metrics
+Longer recordings contribute more pairs. At three commands, FLUX’s estimated extra error was 10.08%, just over the 10% cutoff. In 829 of 2,000 resamples of whole recordings, three commands still fit that cutoff. I’d test both intervals before choosing one.
 
-- **Deviation**: peak and RMS |fault − clean| over 32 steps and 7 joints (rad). The plot shows peak deviation divided by that anchor's seed floor.
-- **Lag tolerance**: smallest positive δ whose median peak deviation on moving anchors exceeds the 95th percentile of their seed floor; null if none does.
-- **Alpha**: projection of (fault − clean at `t`) onto (clean at `t − δ` − clean at `t`). 1 means the command follows the image; 0 means it follows the state.
-- **Detectors**, as AUROC against the clean rows per δ, with a 95% interval from resampling whole episodes:
-  - *jump*: first commanded step vs. current state (rad/s)
-  - *snap*: change between the conditioning latent and the first predicted latent
-  - *surprise*: predicted future latents vs. the frames the camera then delivers (a repeated frame when frozen); needs future observations
+## Estimated GPU time
 
-## Run on Vast
+At 15 Hz, K commands cover `K / 15` seconds of motion. Each ratio divides π0.5’s GPU time per second of motion by FLUX’s. **Above 1× favors FLUX.**
 
-Image `vastai/pytorch:cuda-12.8.1-auto`, 80 GB-class GPU, 150 GB disk, with git, uv and an FFmpeg that decodes AV1. `HF_TOKEN` needs access to `black-forest-labs/flux-3-action-droid` and `flux-3-action-base`.
+| Commands kept (FLUX / π0.5) | H200 | B200 | RTX 6000 Pro | RTX 5090 |
+| --- | ---: | ---: | ---: | ---: |
+| Full plans (32 / 15) | 2.29× | 2.11× | 1.35× | 0.87× |
+| 10% cutoff (2 / 2) | 1.07× | 0.99× | 0.63× | 0.41× |
+| 25% cutoff (6 / 3) | 2.14× | 1.98× | 1.26× | 0.82× |
 
-```bash
-export HF_HOME=/workspace/hf
-bash setup.sh                        # flux-action at aea7863, weights, episodes; prints how many are eligible
-source flux-action/.venv/bin/activate
-python run.py --variant sd --smoke                        # one anchor: same-seed repeatability, nonzero floor, static 67 ms ≤ 2× floor
-python run.py --variant sd && python analyze.py outputs/sd  # outputs/sd/lag.png, outputs/sd/results.json
-python run.py --variant sd --clips 1                      # predicted video: clean | 400 ms late | frozen
+The estimates use [Black Forest Labs’ median call times, Table 4](https://bfl.ai/models/flux-3-action), not my own benchmarks. They assume the K measured with BF16 FLUX (`variants/sd`) carries over to FP8. BFL may have timed a different π0.5 checkpoint than openpi’s `pi05_droid_jointpos_polaris`. FLUX saw three camera views and π0.5 saw two.
+
+## Reproduce the analysis
+
+From the repository root, use [uv](https://docs.astral.sh/uv/) and Python 3.11 or newer. The included Parquet files are sufficient for CPU replay. Leave Python assertions enabled for the frozen analysis.
+
+```sh
+uv run --locked pytest -q
+uv run --locked python analyze.py outputs/horizon
+uv run --locked python analyze.py outputs/horizon-pi05
+uv run --locked python compare.py
 ```
 
-- Use the activated Python, not `uv run`: a fresh `uv sync` removes NATTEN.
-- The pinned sample may hold fewer than 16 eligible episodes; `episodes` in `results.json` is the real count.
-- On an A100 80 GB one prediction takes ~27 s with `base` (4 steps × 2 guidance passes of the 7B DiT, GEMM-bound) and ~3.4 s with `sd` (1 step), so the full 2,240-prediction grid is only affordable with `sd`, BFL's deployment package.
-- `run.py` skips episodes that already have `outputs/<variant>/episode-*.parquet`. Move them aside before changing settings.
+[Metrics and bootstrap](horizon.py) · [FLUX results](outputs/horizon/results.json) · [π0.5 results](outputs/horizon-pi05/results.json) · [Comparison plot](outputs/compare/compare.png) · [Site build and data export](site/README.md)
 
-## Run locally
+The [FLUX analysis record](outputs/horizon/freeze.txt) and [comparison record](outputs/compare/freeze.txt) document the rules fixed before each collection, code hashes and later changes. The comparison resamples whole recordings 2,000 times using the same draws for both models. Its intervals exclude timing uncertainty.
+
+<details>
+<summary>Optional: collect new predictions on a GPU</summary>
+
+Copy the four setup and collection scripts into a fresh directory. The published files predate resume checks. New runs resume only when the model, episode manifest and spacing or FLUX reference match.
+
+Use Bash on Linux, an NVIDIA GPU with at least 48 GB for FLUX, Git, uv, FFmpeg with AV1 decoding and Hugging Face access to the FLUX base and DROID repositories. Set `HF_TOKEN` or `HF_TOKEN_PATH` and a writable `HF_HOME` (default `/workspace/hf`). Allow space for source files and decoded camera arrays. π0.5 requires the default 40 episodes per lab.
 
 ```bash
-uv run pytest -q                     # alignment and metrics on synthetic actions; no GPU
-uv run python analyze.py outputs/sd  # after copying outputs/sd/*.parquet from the GPU box
+source setup.sh
+python collect.py --smoke && python collect.py
+source setup_pi05.sh
+python collect_pi05.py --smoke && python collect_pi05.py
 ```
 
-## What this does and does not show
+π0.5 reuses the completed FLUX run’s frames and seeds. See the [source revisions and checksums](outputs/horizon.lock.json) and [episode list](outputs/episodes.txt).
 
-It shows whether lag changes the commands, in which direction, and how the change grows with δ, on at most 16 in-distribution episodes. It is not a task-failure estimate, and the detector AUROCs are descriptive, not a validated alarm threshold. Alpha is a projection, not proof of causal reliance on the image.
+</details>

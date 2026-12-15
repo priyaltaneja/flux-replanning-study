@@ -1,0 +1,111 @@
+.command-example {
+  flex: 1 0 100%; min-width: 0; margin: 0; padding: 12px 16px; border-radius: var(--r);
+  background: var(--surface); white-space: pre-wrap;
+}
+.command-example code {
+  display: block; padding: 0; border: 0; background: none;
+  font-size: 14px; line-height: 1.8; color: var(--ink); overflow-wrap: normal;
+}
+.command-example code > span:first-child { color: var(--c-violet) }
+.command-example code > span:not(:first-child) { display: inline-block; white-space: pre }
+.command-example code b { display: inline-block; min-width: 5ch; border-radius: 4px; font-weight: 500; text-align: right }
+.arm-view { flex: 2 1 320px; max-width: min(100%, 760px); min-width: 0; container-type: inline-size }
+.arm-view svg { display: block; width: 100%; height: auto }
+.arm-view svg text { font-size: clamp(7px, 17px - 1.45cqw, 12px) }
+.arm-view p { min-height: 1.5em }
+@media (max-width: 420px) {
+  .arm-view p { min-height: 3em }
+  .command-example { padding: 10px 12px }
+  .command-example code { font-size: 13px }
+}
+.loop, .demo-strip, .model-paths, .timing, .moving-cup, .seed-chart {
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.45;
+  margin-top: 12px;
+}
+.loop, .demo-strip { display: grid; text-align: center; align-items: start }
+.loop { grid-template-columns: repeat(3, 1fr) }
+.loop button, .demo-strip > button { border: 1px solid transparent; border-radius: var(--r); cursor: pointer; padding: 10px 0; display: grid; justify-items: center; gap: 4px; position: relative; background: none }
+.loop { column-gap: 34px }
+.loop button { align-content: start; align-self: stretch; border-color: var(--line) }
+.loop button:hover, .demo-strip > button:hover { border-color: var(--ink-3) }
+.loop button[aria-pressed=true] { border-color: var(--c-violet); background: var(--c-violet-wash); color: var(--c-violet) }
+.loop-step, .demo-caption { display: flex; align-items: flex-start; gap: 14px; text-align: left; color: var(--ink-2); font-size: 15px }
+.loop-step, .moving-cup .demo-caption, .model-paths .demo-caption { margin-top: 18px }
+.loop-step p, .demo-caption p { min-height: 3.2em }
+.timing b { color: var(--ink); font-size: 15px }
+.demo-strip > button > svg { width: 94%; max-width: 240px }
+.loop > button:not(:last-of-type)::after { content: '→'; position: absolute; left: calc(100% + 18px); transform: translate(-50%, -50%); top: 50%; font-size: 22px; color: var(--ink-3) }
+.demo-strip { grid-template-columns: repeat(4, 1fr); gap: 12px 4px }
+.demo-strip > button { background: var(--surface); --stage-radius: var(--r-sm); border-radius: var(--stage-radius) }
+.demo-strip button.past svg { opacity: .35 }
+.demo-strip button[aria-pressed=true] { border-color: var(--c-sky); background: var(--c-sky-wash); color: var(--ink) }
+.demo-strip > b { grid-row: 2; padding-top: 6px; border-top: 1px solid; color: var(--ink-2); font-weight: 500 }
+.demo-strip > .demo-caption { grid-column: 1 / -1 }
+.seed-chart > svg { display: block; fill: var(--ink-2); font: 12px var(--font); font-variant-numeric: tabular-nums; cursor: crosshair }
+.seed-chart .slider { margin: 12px 0 6px }
+.model-row { display: grid; grid-template-columns: 120px 1.15fr 1fr; align-items: center; gap: 30px; padding: 14px 0; border-block-start: 1px solid var(--line) }
+.model-row > div { border-radius: var(--r-sm); outline: 1px solid transparent; outline-offset: 5px }
+.model-row .focus-stage { position: relative; outline-color: currentColor; background: color-mix(in srgb, currentColor 7%, transparent) }
+.focus-stage .stage-progress { inset: -6px; --stage-radius: calc(var(--r-sm) + 6px) }
+.model-paths span { color: var(--ink) }
+.model-paths small { font-size: 13px; color: var(--ink-2) }
+.command-strip, .updates { height: 22px; position: relative; margin: 8px 0 }
+.updates { display: flex; gap: 5px; align-items: center }
+.updates i { width: 11px; aspect-ratio: 1; background: currentColor; border-radius: 50% }
+.model-paths .command-strip::before { content: '→'; position: absolute; right: calc(100% + 6px); top: -5px; font-size: 20px }
+.timing { display: grid; gap: 18px }
+.schedule > div:first-child, .time-key { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px }
+.time-activity { color: var(--ink); font-weight: 500; font-size: 13px; align-self: center }
+.timing-track { position: relative; height: 55px; text-align: center; font-size: 13px; background: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px calc(100% / 9)) }
+.timing-track span { position: absolute; top: 29px; height: 25px; line-height: 25px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--bg); color: var(--ink) }
+.timing-track .time-plan { top: 0; --tone: var(--c-violet); background: var(--c-violet-wash) }
+.time-move { --tone: var(--c-teal); background: var(--c-teal-wash) }
+.time-wait { --tone: var(--c-rose); background: repeating-linear-gradient(135deg, var(--c-rose-wash) 0 4px, var(--tone) 4px 5px) }
+.timing-track [data-active=true] { box-shadow: inset 0 0 0 2px var(--tone); background-color: color-mix(in srgb, var(--tone) 30%, var(--bg)); font-weight: 700 }
+.timing-track .time-wait[data-active=true] { background: var(--tone) }
+.time-cursor { position: absolute; top: -2px; height: 59px; width: 2px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 0 1px var(--bg) }
+.time-key { border-top: 1px solid var(--line-2); padding-top: 8px; margin: -10px 0 0; font-size: 13px }
+.time-key span:last-child { margin-left: auto }
+.time-key span:not(:last-child)::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; background: var(--c-violet) }
+.time-key span:nth-child(2)::before { background: var(--c-teal) }
+.time-key span:nth-child(3)::before { background: var(--c-rose) }
+.moving-cup { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center }
+.moving-cup > svg { flex: 1 1 320px; min-width: 0; max-width: min(100%, 760px); cursor: ns-resize; touch-action: pan-x }
+.moving-cup > div { flex: 1 1 306px }
+.moving-cup p { min-height: 4.5em }
+.cup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+.cup-actions button { padding-inline: 12px }
+.cup-actions button:first-child { background: var(--c-violet-wash); border-color: var(--c-violet) }
+.cup-actions button:disabled { cursor: default; opacity: .6 }
+@keyframes travel { from { offset-distance: 0% } to { offset-distance: 100% } }
+@media (prefers-reduced-motion: no-preference) {
+  .loop button, .demo-strip button, .model-row > div { transition: background-color .45s, border-color .45s, outline-color .45s }
+  .demo-strip button > svg { transition: opacity .45s }
+  :is(.loop, .demo-strip) button:has(> .stage-progress) { border-color: color-mix(in srgb, var(--progress-color, currentColor) 35%, transparent) }
+  .focus-stage:has(> .stage-progress) { outline-color: color-mix(in srgb, currentColor 35%, transparent) }
+  .seed-cursor { transition: transform .35s ease-out }
+  .updates i { transition: opacity .2s }
+  .follow-plan { animation: travel 2.6s ease-in-out both }
+  [data-running=false] .guided-motion { animation-play-state: paused }
+}
+@media (max-width: 680px) {
+  .schedule > div:first-child { flex-wrap: wrap; row-gap: 2px }
+  .time-activity { order: 1; flex-basis: 100% }
+  .model-row { grid-template-columns: 1.15fr 1fr; gap: 12px 24px; align-items: end }
+  .model-paths b { grid-column: 1 / -1 }
+  .model-paths .command-strip::before { right: calc(100% + 5px); font-size: 16px; top: 0 }
+  .updates { gap: 3px }
+  .updates i { width: 8px }
+  .loop-step, .demo-caption { flex-direction: column; gap: 10px }
+  .loop-step p { min-height: 4.8em }
+  .demo-strip p { min-height: 6em }
+}
+@media (max-width: 480px) {
+  .loop, .demo-strip, .model-paths { font-size: 12.5px }
+  .loop { column-gap: 18px; grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .loop > button:not(:last-of-type)::after { left: calc(100% + 10px); font-size: 15px }
+  .cup-actions button { padding-inline: 10px }
+  .timing-track { font-size: 12px }
+}

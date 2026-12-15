@@ -1,0 +1,22 @@
+/* Design tokens. One family (Geist) for everything; Geist Mono only for code.
+   Model colours are fixed everywhere: FLUX = --flux (solid line, indigo wash), π0.5 = --pi (dashed line, amber wash),
+   the human / baselines = --human (dotted). */
+:root {
+  --font: "Geist Variable", "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --r-sm: 6px;
+  --r: 10px;
+  --r-lg: 14px;
+  --gutter: max(16px, min(5vw, 96px), env(safe-area-inset-left), env(safe-area-inset-right));
+
+  --bg: #050506; --surface: #0e0f11; --surface-2: #17181c; --raised: #0b0c0e;
+  --ink: #eeeef0; --ink-2: #b4b5bb; --ink-3: #85868d; --line: #1d1e22; --line-2: #2f3036;
+  --accent: #8fc7a2; --accent-wash: #18291f;
+  --flux: #9aa6f0; --flux-wash: #1e2140; --pi: #e6a35e; --pi-wash: #2e2316;
+  --human: #9a9ba2; --human-wash: #17181c;
+  --good: #8fc7a2; --bad: #ec8a80; --bad-wash: #3a2220;
+  --c-sky: #6cb4f0; --c-sky-wash: #0f2133; --c-teal: #4fd1bf; --c-teal-wash: #0c2522; --c-rose: #f27aad; --c-rose-wash: #2d1220; --c-violet: #b49cf5; --c-violet-wash: #1f1734;
+  --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 6px 20px rgb(0 0 0 / .25);
+  color-scheme: dark;
+}

@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "dataset_id": "nvidia/Cosmos3-DROID",
+  "dataset_revision": "5c11a20accb11497270a5247a7f1e66ad04c956c",
+  "filter_repo_id": "KarlP/droid",
+  "filter_repo_type": "model",
+  "filter_revision": "bcb840c3b496533e0adf548a54b51f2f00057837",
+  "filter_file": "keep_ranges_1_0_1.json",
+  "files": {
+    "keep_ranges_1_0_1.json": "efee695f8228fe19d4f01767b95ab612084c499c8a59421c5f3d2c7ad5f3625e",
+    "success/data/chunk-000/file-000.parquet": "f1853148a9ccdef22f075167776340d46e9a05ddce3d8f73b3efde6ee0e64157",
+    "success/meta/episodes/chunk-000/file-000.parquet": "34c4593b97aa4696580ef974b77c711395cec22ed22ae99ef70b2bf4101b9917",
+    "success/meta/info.json": "bde3ee8b4c6a437ad530630bb8a6954ba9eafb80e3fdfc0e983252aeaff2d30a",
+    "success/meta/tasks.parquet": "497e5b675bc75460fae7fc6e81d6689a7a1ce85b6cdd136e14616f4b72cf7f44",
+    "success/videos/observation.image.exterior_image_1_left/chunk-000/file-000.mp4": "b166618fe3c4599edccbfda885c78376eb670f4c9fbdd7153f848c24d9c21892",
+    "success/videos/observation.image.exterior_image_2_left/chunk-000/file-000.mp4": "83d705aeac355a638aa174c21be36a8462e280edce11b28fa40d2eacaf35fc64",
+    "success/videos/observation.image.wrist_image_left/chunk-000/file-000.mp4": "4ba025bedd6c73dc73bd67e7adff9bf757c5a066f758ced9675038a2842c1d07",
+    "success/data/chunk-000/file-009.parquet": "f6c7cf7cad43543c7f6751eca3a54ac06641a4ade563b9d2ef9e06989033163a",
+    "success/data/chunk-000/file-012.parquet": "89499401e44c7d53ec975bde2a4f8529d7fbdfa40072da1e04f25459222364b9",
+    "success/data/chunk-000/file-013.parquet": "0202b89eed0aedeeea767ee4f1fc371fb32f42b33c41e7f786672de4fb7fb5d2",
+    "success/videos/observation.image.exterior_image_1_left/chunk-000/file-001.mp4": "001665a75ad0fca4f1354c928b6b892117b2c0b2f1c6f882f97826455d1327c3",
+    "success/videos/observation.image.exterior_image_1_left/chunk-000/file-197.mp4": "e91c9982a6afc01a0506b1cc495f46f222f876f50ac266d849d1ea9ffdf96078",
+    "success/videos/observation.image.exterior_image_1_left/chunk-000/file-242.mp4": "1af40f0ec32c5a498f9697611a95fa0b5466d3f6a8cee6800729cbc80a22671e",
+    "success/videos/observation.image.exterior_image_1_left/chunk-000/file-252.mp4": "62b2e3d893bf54d9f8244e9fdf2ba61ea7944b90047153ec39047ab3ad67013c",
+    "success/videos/observation.image.exterior_image_2_left/chunk-000/file-001.mp4": "7810dcd0aedf8c966e02b2578961beaca3edb905d9442686ba4fa5dcb489bae9",
+    "success/videos/observation.image.exterior_image_2_left/chunk-000/file-181.mp4": "122c0a55c3e45c4c64a1d5ef34ed3d1a9783227636e23f905d0a7906c7de5495",
+    "success/videos/observation.image.exterior_image_2_left/chunk-000/file-228.mp4": "caf51c5daa10db7543b79a54f62213397306d603659aa1fa1c73097842215191",
+    "success/videos/observation.image.exterior_image_2_left/chunk-000/file-238.mp4": "4206a1d97e55c2eaa76b2f9380065e1b9538142aa267524f7f6299346c7132d0",
+    "success/videos/observation.image.wrist_image_left/chunk-000/file-087.mp4": "a36d1959691bd5c8aef8a03352bffe5ddeb294bd927f6aecbe9598fbda3cd2ea",
+    "success/videos/observation.image.wrist_image_left/chunk-000/file-110.mp4": "8327cd9c0ce52a2976d97149aa6db7d87e656307301e3ffbfd7732d220e7f0d8",
+    "success/videos/observation.image.wrist_image_left/chunk-000/file-116.mp4": "55f41899c05d17423ef3155cbbc481747ec9c56fd82dc3ea52035c8ae911edb3"
+  }
+}

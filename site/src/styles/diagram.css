@@ -1,0 +1,8 @@
+svg { overflow: visible }
+.c-grid { stroke: var(--line); stroke-width: 1 }
+.c-axis { stroke: var(--ink-3); stroke-width: 1 }
+.c-tick { font: 450 12px var(--font); fill: var(--ink-3); font-variant-numeric: tabular-nums }
+.c-line { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round }
+.c-band { stroke: none; opacity: .14 }
+.c-end { font: 600 13.5px var(--font); fill: var(--ink) }
+.c-cross { stroke: var(--ink-3); stroke-width: 1 }

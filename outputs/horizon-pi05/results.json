@@ -1,0 +1,2098 @@
+{
+  "preregistered": {
+    "rule": "Metric: RMS error over the 7 joints (rad) between one plan step and the recorded operator command at the same frame; the gripper is reported separately. It measures degradation against recorded operator commands, which mixes stale information with motion the operator could have chosen differently. Delta(a), a = 4, 8, 12 frames: over every target frame T that has both a plan made at T-a and a plan made at T in the same episode, the mean of [error of step a of the old plan] - [error of step 0 of the fresh plan]. Relative Delta(a) = sum of those differences / sum of the fresh-plan errors. Excess(K) = mean of relative Delta over the executed steps 0..K-1, with Delta(0) = 0, linear interpolation between the measured ages, and Delta(12) held for steps 13-14. Candidate horizon K* (to validate in rollouts, not a guarantee) = the largest K in 1..15 such that Excess(K') <= 10% for every K' <= K; the same with 25% is the secondary answer. An age with no pairs or zero fresh error is unsupported: Excess(K) is computed only while every age it needs is supported, and K* is null (not identified) unless a supported Excess actually exceeds the tolerance or K reaches 15. Uncertainty: 95% percentile interval over 2000 bootstrap resamples of whole episodes, a resampling sensitivity; draws where a quantity is unsupported are dropped and counted. The tolerance is an effect size, so K* does not shrink as the sample grows. Splits by motion, gripper proximity and lab, and the common-target and step-offset sensitivity analyses, are descriptive only and never change K*.",
+    "changes": "Pre-data fixes after independent review, made before any horizon data existed: unsupported ages no longer turn K* into 0 (null instead); K* is worded as a candidate; added common-target and step-offset sensitivity analyses, degrees, the K* bootstrap distribution and valid-draw counts. The primary rule is otherwise unchanged.",
+    "tolerances": [
+      0.1,
+      0.25
+    ],
+    "ages_frames": [
+      4,
+      8,
+      12
+    ],
+    "hz": 15,
+    "resamples": 2000,
+    "near_gripper_frames": 15,
+    "model": "pi05_droid_jointpos_polaris",
+    "chunk": 15,
+    "censoring": "A model run (parquet with a model column) reports K* equal to the chunk length as censored: the plan ended before Excess crossed the tolerance, so K* is a lower bound, written \">= chunk\" and never as the number. A censored value or interval end is null in value/ci95, flagged in ci95_censored and spelled out in reported. For these entries ci95 is the empirical 2.5% and 97.5% quantiles of the K* resamples, not interpolated between values. FLUX's own frozen results keep their original interpolated percentiles."
+  },
+  "caveats": [
+    "Offline and open loop: this is degradation against recorded operator commands, not pure information decay and not task success; other motions can be valid. K* is a candidate horizon to validate in rollouts.",
+    "Seed spread is the distance between two plans from identical inputs. It is shown for scale only: it is not an irreducible floor and is never subtracted from anything.",
+    "Step 0 is a privileged comparator: the fresh plan has seen the frames in between and step 0 sits next to the current state. sensitivity.step_offset repeats the comparison at step 4 for ages 4-8.",
+    "Target frames differ by age: an age-a pair needs fresh and old plans a frames apart, so short ages have more targets per window. sensitivity.common_targets keeps only targets that have every age.",
+    "Delta is measured every 4 frames; steps in between are interpolated and steps 13-14 reuse Delta(12).",
+    "ci95 is a percentile interval over episode resamples: a resampling sensitivity, not a coverage guarantee."
+  ],
+  "n": {
+    "episodes": 160,
+    "plans": 2169,
+    "second_seed_plans": 482,
+    "pairs": 5061
+  },
+  "error_by_step": {
+    "flux_rad": {
+      "value": [
+        0.03838,
+        0.04575,
+        0.05329,
+        0.06008,
+        0.0662,
+        0.07175,
+        0.07737,
+        0.08231,
+        0.0865,
+        0.09062,
+        0.09477,
+        0.0986,
+        0.10218,
+        0.10566,
+        0.10917
+      ],
+      "ci95": [
+        [
+          0.03571,
+          0.0426,
+          0.04955,
+          0.0559,
+          0.06155,
+          0.06667,
+          0.0717,
+          0.07617,
+          0.07999,
+          0.0836,
+          0.08732,
+          0.09062,
+          0.09386,
+          0.09695,
+          0.09989
+        ],
+        [
+          0.04106,
+          0.04892,
+          0.05704,
+          0.06432,
+          0.07091,
+          0.07677,
+          0.08285,
+          0.08821,
+          0.09297,
+          0.09741,
+          0.10208,
+          0.10629,
+          0.11036,
+          0.11431,
+          0.1186
+        ]
+      ],
+      "valid_draws": [
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000
+      ]
+    },
+    "hold_rad": {
+      "value": [
+        0.05378,
+        0.06569,
+        0.07789,
+        0.08976,
+        0.10132,
+        0.11281,
+        0.12428,
+        0.13523,
+        0.14569,
+        0.15585,
+        0.16591,
+        0.17571,
+        0.18513,
+        0.19427,
+        0.20319
+      ],
+      "ci95": [
+        [
+          0.05061,
+          0.0616,
+          0.07296,
+          0.08395,
+          0.09459,
+          0.10519,
+          0.11585,
+          0.12599,
+          0.13568,
+          0.14511,
+          0.15443,
+          0.16332,
+          0.17201,
+          0.18052,
+          0.18871
+        ],
+        [
+          0.05689,
+          0.06964,
+          0.08268,
+          0.09538,
+          0.10771,
+          0.12006,
+          0.13236,
+          0.14395,
+          0.15517,
+          0.16603,
+          0.17673,
+          0.18722,
+          0.19721,
+          0.20693,
+          0.21645
+        ]
+      ],
+      "valid_draws": [
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000
+      ]
+    },
+    "gripper_abs": {
+      "value": [
+        0.01192,
+        0.01341,
+        0.01557,
+        0.01742,
+        0.01977,
+        0.02212,
+        0.02505,
+        0.02752,
+        0.03039,
+        0.03342,
+        0.03581,
+        0.0382,
+        0.04097,
+        0.04343,
+        0.04569
+      ],
+      "ci95": [
+        [
+          0.00957,
+          0.01047,
+          0.01187,
+          0.01316,
+          0.01496,
+          0.01667,
+          0.01884,
+          0.02066,
+          0.02305,
+          0.02517,
+          0.02682,
+          0.02861,
+          0.03083,
+          0.03312,
+          0.03491
+        ],
+        [
+          0.01439,
+          0.01655,
+          0.01946,
+          0.02188,
+          0.02491,
+          0.02796,
+          0.03143,
+          0.03462,
+          0.03809,
+          0.04232,
+          0.04518,
+          0.04806,
+          0.05103,
+          0.05372,
+          0.05644
+        ]
+      ],
+      "valid_draws": [
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000
+      ]
+    },
+    "seed_spread_rad": {
+      "value": [
+        0.03528,
+        0.04198,
+        0.04903,
+        0.05498,
+        0.05979,
+        0.06441,
+        0.06823,
+        0.07189,
+        0.07506,
+        0.07855,
+        0.08103,
+        0.08447,
+        0.08647,
+        0.08866,
+        0.09079
+      ],
+      "ci95": [
+        [
+          0.03173,
+          0.03826,
+          0.04489,
+          0.05037,
+          0.05484,
+          0.05908,
+          0.06278,
+          0.06628,
+          0.06915,
+          0.07233,
+          0.07493,
+          0.07789,
+          0.07985,
+          0.08173,
+          0.08375
+        ],
+        [
+          0.03903,
+          0.04614,
+          0.05361,
+          0.05995,
+          0.06498,
+          0.06994,
+          0.07402,
+          0.07755,
+          0.08104,
+          0.08473,
+          0.08692,
+          0.09092,
+          0.09281,
+          0.09524,
+          0.09749
+        ]
+      ],
+      "valid_draws": [
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000
+      ]
+    }
+  },
+  "staleness": {
+    "age_frames": [
+      4,
+      8,
+      12
+    ],
+    "age_s": [
+      0.26667,
+      0.53333,
+      0.8
+    ],
+    "pairs": 5061,
+    "pairs_by_age": [
+      1928.0,
+      1687.0,
+      1446.0
+    ],
+    "episodes_by_age": [
+      160,
+      160,
+      160
+    ],
+    "median_delta_rad": [
+      0.01901,
+      0.03536,
+      0.04966
+    ],
+    "delta_rad": {
+      "value": [
+        0.02797,
+        0.0492,
+        0.06688
+      ],
+      "ci95": [
+        [
+          0.02575,
+          0.04506,
+          0.06098
+        ],
+        [
+          0.03003,
+          0.05313,
+          0.07263
+        ]
+      ],
+      "valid_draws": [
+        2000,
+        2000,
+        2000
+      ]
+    },
+    "delta_deg": {
+      "value": [
+        1.60258,
+        2.81868,
+        3.8322
+      ],
+      "ci95": [
+        [
+          1.47534,
+          2.5819,
+          3.49397
+        ],
+        [
+          1.72053,
+          3.0441,
+          4.16153
+        ]
+      ],
+      "valid_draws": [
+        2000,
+        2000,
+        2000
+      ]
+    },
+    "delta_relative": {
+      "value": [
+        0.7224,
+        1.25809,
+        1.72003
+      ],
+      "ci95": [
+        [
+          0.68161,
+          1.17183,
+          1.58485
+        ],
+        [
+          0.76263,
+          1.33983,
+          1.85779
+        ]
+      ],
+      "valid_draws": [
+        2000,
+        2000,
+        2000
+      ]
+    },
+    "excess": {
+      "value": [
+        0.0,
+        0.0903,
+        0.1806,
+        0.2709,
+        0.3612,
+        0.44372,
+        0.5218,
+        0.59709,
+        0.67054,
+        0.74084,
+        0.80886,
+        0.87517,
+        0.94016,
+        0.99586,
+        1.04414
+      ],
+      "ci95": [
+        [
+          0.0,
+          0.0852,
+          0.1704,
+          0.25561,
+          0.34081,
+          0.41796,
+          0.49161,
+          0.56227,
+          0.63019,
+          0.6955,
+          0.75869,
+          0.81885,
+          0.87817,
+          0.9283,
+          0.97211
+        ],
+        [
+          0.0,
+          0.09533,
+          0.19066,
+          0.28599,
+          0.38131,
+          0.46883,
+          0.55125,
+          0.63104,
+          0.70915,
+          0.78488,
+          0.85779,
+          0.93044,
+          1.00122,
+          1.0617,
+          1.11475
+        ]
+      ],
+      "valid_draws": [
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000
+      ]
+    },
+    "fresh_rad": {
+      "value": [
+        0.03872,
+        0.0391,
+        0.03889
+      ],
+      "ci95": [
+        [
+          0.03592,
+          0.03617,
+          0.03582
+        ],
+        [
+          0.04155,
+          0.04202,
+          0.04192
+        ]
+      ],
+      "valid_draws": [
+        2000,
+        2000,
+        2000
+      ]
+    },
+    "fresh_closer": {
+      "value": [
+        0.81432,
+        0.88915,
+        0.93914
+      ],
+      "ci95": [
+        [
+          0.79707,
+          0.87446,
+          0.926
+        ],
+        [
+          0.82996,
+          0.90206,
+          0.9511
+        ]
+      ],
+      "valid_draws": [
+        2000,
+        2000,
+        2000
+      ]
+    },
+    "k_star_0.10": {
+      "value": 2.0,
+      "ci95": [
+        2.0,
+        2.0
+      ],
+      "valid_draws": 2000,
+      "distribution": {
+        "2": 1.0
+      },
+      "unidentified_share": 0.0,
+      "ci95_censored": [
+        false,
+        false
+      ],
+      "censored": false,
+      "censored_share": 0.0,
+      "reported": "2 [2, 2]"
+    },
+    "k_star_0.25": {
+      "value": 3.0,
+      "ci95": [
+        3.0,
+        3.0
+      ],
+      "valid_draws": 2000,
+      "distribution": {
+        "3": 0.997,
+        "4": 0.003
+      },
+      "unidentified_share": 0.0,
+      "ci95_censored": [
+        false,
+        false
+      ],
+      "censored": false,
+      "censored_share": 0.0,
+      "reported": "3 [3, 3]"
+    }
+  },
+  "sensitivity": {
+    "common_targets": {
+      "pairs": 4338,
+      "pairs_by_age": [
+        1446.0,
+        1446.0,
+        1446.0
+      ],
+      "episodes_by_age": [
+        160,
+        160,
+        160
+      ],
+      "median_delta_rad": [
+        0.01856,
+        0.03526,
+        0.04966
+      ],
+      "delta_rad": {
+        "value": [
+          0.02763,
+          0.04887,
+          0.06688
+        ],
+        "ci95": [
+          [
+            0.02528,
+            0.04477,
+            0.06098
+          ],
+          [
+            0.0299,
+            0.0528,
+            0.07263
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "delta_deg": {
+        "value": [
+          1.58294,
+          2.80026,
+          3.8322
+        ],
+        "ci95": [
+          [
+            1.44847,
+            2.56523,
+            3.49397
+          ],
+          [
+            1.71302,
+            3.02538,
+            4.16153
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "delta_relative": {
+        "value": [
+          0.71048,
+          1.25686,
+          1.72003
+        ],
+        "ci95": [
+          [
+            0.66663,
+            1.16904,
+            1.58485
+          ],
+          [
+            0.75239,
+            1.34399,
+            1.85779
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "excess": {
+        "value": [
+          0.0,
+          0.08881,
+          0.17762,
+          0.26643,
+          0.35524,
+          0.43721,
+          0.51528,
+          0.5909,
+          0.6649,
+          0.73567,
+          0.80411,
+          0.87079,
+          0.93611,
+          0.99211,
+          1.04064
+        ],
+        "ci95": [
+          [
+            0.0,
+            0.08333,
+            0.16666,
+            0.24999,
+            0.33331,
+            0.41039,
+            0.48329,
+            0.5546,
+            0.62292,
+            0.68838,
+            0.75114,
+            0.8116,
+            0.87102,
+            0.92274,
+            0.96706
+          ],
+          [
+            0.0,
+            0.09405,
+            0.1881,
+            0.28214,
+            0.37619,
+            0.46315,
+            0.54652,
+            0.62657,
+            0.70582,
+            0.7822,
+            0.85567,
+            0.92747,
+            0.99912,
+            1.0598,
+            1.11307
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "fresh_rad": {
+        "value": [
+          0.03889,
+          0.03889,
+          0.03889
+        ],
+        "ci95": [
+          [
+            0.03582,
+            0.03582,
+            0.03582
+          ],
+          [
+            0.04192,
+            0.04192,
+            0.04192
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "fresh_closer": {
+        "value": [
+          0.81743,
+          0.89073,
+          0.93914
+        ],
+        "ci95": [
+          [
+            0.79887,
+            0.87428,
+            0.926
+          ],
+          [
+            0.83485,
+            0.90547,
+            0.9511
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "k_star_0.10": {
+        "value": 2.0,
+        "ci95": [
+          2.0,
+          2.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "2": 1.0
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "2 [2, 2]"
+      },
+      "k_star_0.25": {
+        "value": 3.0,
+        "ci95": [
+          3.0,
+          4.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "3": 0.9745,
+          "4": 0.0255
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "3 [3, 4]"
+      }
+    },
+    "step_offset": {
+      "offset": 4,
+      "pairs": 3615,
+      "pairs_by_age": [
+        1928.0,
+        1687.0,
+        0.0
+      ],
+      "episodes_by_age": [
+        160,
+        160,
+        0
+      ],
+      "median_delta_rad": [
+        0.01405,
+        0.02762,
+        null
+      ],
+      "delta_rad": {
+        "value": [
+          0.02128,
+          0.0393,
+          null
+        ],
+        "ci95": [
+          [
+            0.01896,
+            0.03491,
+            null
+          ],
+          [
+            0.02344,
+            0.04342,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      },
+      "delta_deg": {
+        "value": [
+          1.21936,
+          2.25175,
+          null
+        ],
+        "ci95": [
+          [
+            1.0864,
+            2.00028,
+            null
+          ],
+          [
+            1.34303,
+            2.48797,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      },
+      "delta_relative": {
+        "value": [
+          0.32148,
+          0.59629,
+          null
+        ],
+        "ci95": [
+          [
+            0.29151,
+            0.54049,
+            null
+          ],
+          [
+            0.34768,
+            0.65135,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      },
+      "excess": {
+        "value": [
+          0.0,
+          0.04018,
+          0.08037,
+          0.12055,
+          0.16074,
+          0.19898,
+          0.23611,
+          0.27254,
+          0.30851,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "ci95": [
+          [
+            0.0,
+            0.03644,
+            0.07288,
+            0.10932,
+            0.14576,
+            0.1804,
+            0.21432,
+            0.24733,
+            0.28021,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            0.0,
+            0.04346,
+            0.08692,
+            0.13038,
+            0.17384,
+            0.21472,
+            0.25487,
+            0.29438,
+            0.33368,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "fresh_rad": {
+        "value": [
+          0.0662,
+          0.06591,
+          null
+        ],
+        "ci95": [
+          [
+            0.06128,
+            0.06089,
+            null
+          ],
+          [
+            0.07097,
+            0.07086,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      },
+      "fresh_closer": {
+        "value": [
+          0.6971,
+          0.78186,
+          null
+        ],
+        "ci95": [
+          [
+            0.67813,
+            0.76111,
+            null
+          ],
+          [
+            0.71269,
+            0.80013,
+            null
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          0
+        ]
+      },
+      "k_star_0.10": {
+        "value": 3.0,
+        "ci95": [
+          3.0,
+          3.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "3": 1.0
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "3 [3, 3]"
+      },
+      "k_star_0.25": {
+        "value": 7.0,
+        "ci95": [
+          6.0,
+          8.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "6": 0.0775,
+          "7": 0.8865,
+          "8": 0.036
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "7 [6, 8]"
+      }
+    }
+  },
+  "splits_descriptive": {
+    "moving": {
+      "pairs": 2528,
+      "pairs_by_age": [
+        925.0,
+        855.0,
+        748.0
+      ],
+      "episodes_by_age": [
+        141,
+        141,
+        141
+      ],
+      "median_delta_rad": [
+        0.02845,
+        0.04933,
+        0.0655
+      ],
+      "delta_rad": {
+        "value": [
+          0.03596,
+          0.0628,
+          0.08568
+        ],
+        "ci95": [
+          [
+            0.03278,
+            0.05668,
+            0.07671
+          ],
+          [
+            0.03893,
+            0.06839,
+            0.09407
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "delta_deg": {
+        "value": [
+          2.0601,
+          3.59825,
+          4.90907
+        ],
+        "ci95": [
+          [
+            1.87792,
+            3.24746,
+            4.39507
+          ],
+          [
+            2.23054,
+            3.91871,
+            5.38995
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "delta_relative": {
+        "value": [
+          0.7052,
+          1.2505,
+          1.74227
+        ],
+        "ci95": [
+          [
+            0.64769,
+            1.13644,
+            1.57029
+          ],
+          [
+            0.76034,
+            1.35818,
+            1.91579
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "excess": {
+        "value": [
+          0.0,
+          0.08815,
+          0.1763,
+          0.26445,
+          0.3526,
+          0.43409,
+          0.51177,
+          0.58707,
+          0.66078,
+          0.73205,
+          0.80153,
+          0.86968,
+          0.9368,
+          0.99434,
+          1.0442
+        ],
+        "ci95": [
+          [
+            0.0,
+            0.08096,
+            0.16192,
+            0.24288,
+            0.32385,
+            0.39907,
+            0.47004,
+            0.53895,
+            0.60604,
+            0.67091,
+            0.73436,
+            0.79521,
+            0.85458,
+            0.90633,
+            0.9508
+          ],
+          [
+            0.0,
+            0.09504,
+            0.19008,
+            0.28513,
+            0.38017,
+            0.46736,
+            0.55135,
+            0.63185,
+            0.71193,
+            0.78865,
+            0.86542,
+            0.93897,
+            1.01274,
+            1.07499,
+            1.13207
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "fresh_rad": {
+        "value": [
+          0.05099,
+          0.05022,
+          0.04918
+        ],
+        "ci95": [
+          [
+            0.04736,
+            0.04652,
+            0.04533
+          ],
+          [
+            0.05454,
+            0.05387,
+            0.05311
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "fresh_closer": {
+        "value": [
+          0.82703,
+          0.89708,
+          0.95187
+        ],
+        "ci95": [
+          [
+            0.80114,
+            0.87529,
+            0.93428
+          ],
+          [
+            0.85262,
+            0.91686,
+            0.96667
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "k_star_0.10": {
+        "value": 2.0,
+        "ci95": [
+          2.0,
+          2.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "2": 1.0
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "2 [2, 2]"
+      },
+      "k_star_0.25": {
+        "value": 3.0,
+        "ci95": [
+          3.0,
+          4.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "3": 0.9005,
+          "4": 0.0995
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "3 [3, 4]"
+      }
+    },
+    "still": {
+      "pairs": 2533,
+      "pairs_by_age": [
+        1003.0,
+        832.0,
+        698.0
+      ],
+      "episodes_by_age": [
+        157,
+        149,
+        143
+      ],
+      "median_delta_rad": [
+        0.01352,
+        0.02495,
+        0.03484
+      ],
+      "delta_rad": {
+        "value": [
+          0.02061,
+          0.03521,
+          0.04674
+        ],
+        "ci95": [
+          [
+            0.01871,
+            0.03228,
+            0.04282
+          ],
+          [
+            0.02274,
+            0.03839,
+            0.05092
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "delta_deg": {
+        "value": [
+          1.18065,
+          2.01757,
+          2.67819
+        ],
+        "ci95": [
+          [
+            1.07193,
+            1.84966,
+            2.45334
+          ],
+          [
+            1.30266,
+            2.19951,
+            2.9176
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "delta_relative": {
+        "value": [
+          0.75192,
+          1.27225,
+          1.67797
+        ],
+        "ci95": [
+          [
+            0.68961,
+            1.15715,
+            1.49328
+          ],
+          [
+            0.82161,
+            1.39336,
+            1.87846
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "excess": {
+        "value": [
+          0.0,
+          0.09399,
+          0.18798,
+          0.28197,
+          0.37596,
+          0.4603,
+          0.53912,
+          0.61451,
+          0.68759,
+          0.7562,
+          0.82155,
+          0.88447,
+          0.94551,
+          0.99783,
+          1.04317
+        ],
+        "ci95": [
+          [
+            0.0,
+            0.0862,
+            0.1724,
+            0.2586,
+            0.3448,
+            0.42315,
+            0.4971,
+            0.56672,
+            0.63426,
+            0.69634,
+            0.75363,
+            0.80922,
+            0.8632,
+            0.90929,
+            0.94879
+          ],
+          [
+            0.0,
+            0.1027,
+            0.2054,
+            0.3081,
+            0.41081,
+            0.50181,
+            0.5871,
+            0.6683,
+            0.74742,
+            0.82261,
+            0.89433,
+            0.96518,
+            1.03607,
+            1.09466,
+            1.14518
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "fresh_rad": {
+        "value": [
+          0.0274,
+          0.02768,
+          0.02786
+        ],
+        "ci95": [
+          [
+            0.02543,
+            0.02544,
+            0.02536
+          ],
+          [
+            0.02959,
+            0.03025,
+            0.03079
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "fresh_closer": {
+        "value": [
+          0.80259,
+          0.88101,
+          0.9255
+        ],
+        "ci95": [
+          [
+            0.78071,
+            0.85944,
+            0.90537
+          ],
+          [
+            0.82408,
+            0.90175,
+            0.94398
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "k_star_0.10": {
+        "value": 2.0,
+        "ci95": [
+          1.0,
+          2.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "1": 0.0745,
+          "2": 0.9255
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "2 [1, 2]"
+      },
+      "k_star_0.25": {
+        "value": 3.0,
+        "ci95": [
+          3.0,
+          3.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "3": 0.9985,
+          "4": 0.0015
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "3 [3, 3]"
+      }
+    },
+    "near_gripper": {
+      "pairs": 290,
+      "pairs_by_age": [
+        105.0,
+        97.0,
+        88.0
+      ],
+      "episodes_by_age": [
+        22,
+        22,
+        21
+      ],
+      "median_delta_rad": [
+        0.00545,
+        0.01276,
+        0.01743
+      ],
+      "delta_rad": {
+        "value": [
+          0.00961,
+          0.0161,
+          0.02608
+        ],
+        "ci95": [
+          [
+            0.00701,
+            0.01039,
+            0.01646
+          ],
+          [
+            0.01354,
+            0.02447,
+            0.04016
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "delta_deg": {
+        "value": [
+          0.55086,
+          0.92252,
+          1.49425
+        ],
+        "ci95": [
+          [
+            0.40161,
+            0.59546,
+            0.94321
+          ],
+          [
+            0.77585,
+            1.40199,
+            2.30105
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "delta_relative": {
+        "value": [
+          0.58301,
+          0.99868,
+          1.64487
+        ],
+        "ci95": [
+          [
+            0.43887,
+            0.63641,
+            1.04131
+          ],
+          [
+            0.769,
+            1.44126,
+            2.36812
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "excess": {
+        "value": [
+          0.0,
+          0.07288,
+          0.14575,
+          0.21863,
+          0.2915,
+          0.35741,
+          0.41933,
+          0.47876,
+          0.53653,
+          0.5989,
+          0.66461,
+          0.73284,
+          0.80299,
+          0.86313,
+          0.91524
+        ],
+        "ci95": [
+          [
+            0.0,
+            0.05486,
+            0.10972,
+            0.16458,
+            0.21944,
+            0.26681,
+            0.30752,
+            0.34629,
+            0.38174,
+            0.41965,
+            0.45884,
+            0.50043,
+            0.54318,
+            0.57693,
+            0.60654
+          ],
+          [
+            0.0,
+            0.09613,
+            0.19225,
+            0.28838,
+            0.3845,
+            0.47514,
+            0.56614,
+            0.65391,
+            0.74372,
+            0.83675,
+            0.93053,
+            1.03136,
+            1.13875,
+            1.22562,
+            1.30297
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "fresh_rad": {
+        "value": [
+          0.01649,
+          0.01612,
+          0.01586
+        ],
+        "ci95": [
+          [
+            0.01322,
+            0.01296,
+            0.0126
+          ],
+          [
+            0.02007,
+            0.01951,
+            0.01935
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "fresh_closer": {
+        "value": [
+          0.66667,
+          0.81443,
+          0.89773
+        ],
+        "ci95": [
+          [
+            0.58713,
+            0.72368,
+            0.83636
+          ],
+          [
+            0.74243,
+            0.90819,
+            0.95404
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "k_star_0.10": {
+        "value": 2.0,
+        "ci95": [
+          2.0,
+          2.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "1": 0.013,
+          "2": 0.9805,
+          "3": 0.0065
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "2 [2, 2]"
+      },
+      "k_star_0.25": {
+        "value": 4.0,
+        "ci95": [
+          3.0,
+          5.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "3": 0.177,
+          "4": 0.679,
+          "5": 0.133,
+          "6": 0.01,
+          "7": 0.0005,
+          "8": 0.0005
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "4 [3, 5]"
+      }
+    },
+    "far_gripper": {
+      "pairs": 4771,
+      "pairs_by_age": [
+        1823.0,
+        1590.0,
+        1358.0
+      ],
+      "episodes_by_age": [
+        160,
+        159,
+        158
+      ],
+      "median_delta_rad": [
+        0.02032,
+        0.03701,
+        0.05277
+      ],
+      "delta_rad": {
+        "value": [
+          0.02903,
+          0.05121,
+          0.06953
+        ],
+        "ci95": [
+          [
+            0.0269,
+            0.04718,
+            0.06355
+          ],
+          [
+            0.03121,
+            0.05521,
+            0.07546
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "delta_deg": {
+        "value": [
+          1.66316,
+          2.93436,
+          3.9837
+        ],
+        "ci95": [
+          [
+            1.54117,
+            2.70326,
+            3.64115
+          ],
+          [
+            1.78824,
+            3.16337,
+            4.32338
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "delta_relative": {
+        "value": [
+          0.72571,
+          1.26439,
+          1.72195
+        ],
+        "ci95": [
+          [
+            0.68439,
+            1.17538,
+            1.58237
+          ],
+          [
+            0.766,
+            1.34948,
+            1.86302
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "excess": {
+        "value": [
+          0.0,
+          0.09071,
+          0.18143,
+          0.27214,
+          0.36286,
+          0.44578,
+          0.52424,
+          0.59993,
+          0.67376,
+          0.74426,
+          0.81234,
+          0.87861,
+          0.94348,
+          0.99909,
+          1.04728
+        ],
+        "ci95": [
+          [
+            0.0,
+            0.08555,
+            0.1711,
+            0.25664,
+            0.34219,
+            0.42014,
+            0.49334,
+            0.56436,
+            0.63262,
+            0.69827,
+            0.7614,
+            0.82147,
+            0.88096,
+            0.93081,
+            0.97532
+          ],
+          [
+            0.0,
+            0.09575,
+            0.1915,
+            0.28725,
+            0.383,
+            0.47046,
+            0.5536,
+            0.63392,
+            0.71292,
+            0.78915,
+            0.86328,
+            0.93485,
+            1.00614,
+            1.0671,
+            1.1205
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "fresh_rad": {
+        "value": [
+          0.04,
+          0.04051,
+          0.04038
+        ],
+        "ci95": [
+          [
+            0.03712,
+            0.03756,
+            0.0373
+          ],
+          [
+            0.04278,
+            0.04345,
+            0.04349
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "fresh_closer": {
+        "value": [
+          0.82282,
+          0.89371,
+          0.94183
+        ],
+        "ci95": [
+          [
+            0.80525,
+            0.87877,
+            0.92807
+          ],
+          [
+            0.83844,
+            0.90681,
+            0.95473
+          ]
+        ],
+        "valid_draws": [
+          2000,
+          2000,
+          2000
+        ]
+      },
+      "k_star_0.10": {
+        "value": 2.0,
+        "ci95": [
+          2.0,
+          2.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "2": 1.0
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "2 [2, 2]"
+      },
+      "k_star_0.25": {
+        "value": 3.0,
+        "ci95": [
+          3.0,
+          3.0
+        ],
+        "valid_draws": 2000,
+        "distribution": {
+          "3": 0.9985,
+          "4": 0.0015
+        },
+        "unidentified_share": 0.0,
+        "ci95_censored": [
+          false,
+          false
+        ],
+        "censored": false,
+        "censored_share": 0.0,
+        "reported": "3 [3, 3]"
+      }
+    }
+  },
+  "sizing": {
+    "note": "Sizing against FLUX is in outputs/compare/results.json.",
+    "measured": {
+      "label": "median latency_s in this data, on the rented collection GPU: not a serving benchmark",
+      "latency_s": 0.08251
+    }
+  }
+}

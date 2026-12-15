@@ -1,0 +1,25 @@
+.plan-length { display: grid; gap: 18px; color: var(--ink-2) }
+.plan-length .chunk-header, .plan-length .chunk-controls {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; font-size: 14px;
+}
+.plan-length .chunk-header { justify-content: space-between; margin-bottom: 8px }
+.plan-length .chunk-header b { color: var(--ink) }
+.plan-length .chunk-strip { position: relative }
+.plan-length .chunk-preview { position: absolute; inset-block: 0; border-radius: 2px }
+.chunk-preview .stage-highlight { opacity: .38 }
+.plan-length .chunk-used, .plan-length .chunk-current, .plan-length .chunk-boundary { position: absolute; inset-block: 0 }
+.plan-length .chunk-used { left: 0; opacity: .38 }
+.plan-length .chunk-current { inset-block: -3px; border-radius: 2px; background: var(--ink) }
+.plan-length .chunk-boundary { inset-block: -5px; border-left: 1.5px solid var(--ink) }
+.plan-length .chunk-call {
+  position: relative; width: max-content; transform: translateX(-50%); margin-top: 7px; font-size: 13px;
+}
+.plan-length .chunk-controls { margin: 14px 0 10px }
+.plan-length .chunk-controls label { display: flex; gap: 6px; align-items: center; margin-left: auto; cursor: pointer; padding-block: 6px }
+.plan-length .chunk-controls input { margin: 0; accent-color: var(--flux); width: 16px; height: 16px }
+@media (max-width: 420px) {
+  .plan-length .chunk-header, .plan-length .chunk-controls { font-size: 13px; column-gap: 8px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan-length .chunk-strip * { transition: none !important }
+}
