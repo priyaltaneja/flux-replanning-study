@@ -1,6 +1,6 @@
 # How often should a robot replan?
 
-[Live site](https://flux-replanning-study.priyaltaneja15.workers.dev/) · [Study and analysis](../README.md)
+[Live site](https://flux-replanning-study.priyaltaneja15.workers.dev/)
 
 Cloudflare Workers serves `dist/` as static assets. The React app bundles both JSON files in `src/data/`, so you can build without Python.
 
