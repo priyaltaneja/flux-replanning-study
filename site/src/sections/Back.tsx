@@ -31,7 +31,7 @@ export function Limits() {
 /* ============================================================================
    Footer
    ========================================================================== */
-export function Footer() {
+export function Footer({ repository }: { repository: string }) {
   return (
     <footer className="site-foot">
       <p>
@@ -39,7 +39,9 @@ export function Footer() {
         <a href={LINKS.report}>FLUX 3 Action</a>. <b>Models:</b> FLUX 3 Action DROID one-step BF16 (<code>variants/sd</code>); π0.5{' '}
         <code>{v.pi_model}</code> from openpi.
       </p>
-      <p>Independent study. Not affiliated with, produced by or endorsed by Black Forest Labs.</p>
+      <p>Independent study. Not affiliated with, produced by or endorsed by Black Forest Labs.{' '}
+        <a href={repository}>View source on GitHub</a>
+      </p>
     </footer>
   );
 }
