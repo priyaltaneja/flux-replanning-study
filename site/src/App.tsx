@@ -8,6 +8,13 @@ import { Limits, Footer } from './sections/Back';
 
 const repository = 'https://github.com/priyaltaneja/flux-replanning-study';
 
+function clearSectionHash() {
+  const url = new URL(window.location.href);
+  if (!document.getElementById(url.hash.slice(1))) return;
+  url.hash = '';
+  window.history.replaceState(window.history.state, '', url);
+}
+
 const chapters = [
   { id: 'part0', titleId: 'primer-title', label: 'Robotics 101', title: 'How a robot follows a plan',
     body: <><PrimerIntro /><P1 /><P2 /><P3 /><P4 /><P5 /><P6 /><P7 /><P8 /></> },
@@ -41,7 +48,7 @@ function ChapterNav() {
       {chapters.map(({ id, label }) => (
         <a key={id} href={`#${id}`} aria-current={current === id ? 'location' : undefined}>{label}</a>
       ))}
-      <select aria-label="Jump to chapter" value={current} onChange={event => { window.location.hash = event.target.value; }}>
+      <select aria-label="Jump to chapter" value={current} onChange={event => document.getElementById(event.target.value)?.scrollIntoView()}>
         <option value="top">Overview</option>
         {chapters.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
       </select>
@@ -51,22 +58,26 @@ function ChapterNav() {
 
 export function App() {
   useEffect(() => {
-    const hash = window.location.hash;
-    const target = document.getElementById(hash.slice(1));
-    if (!target) return;
+    window.addEventListener('hashchange', clearSectionHash);
     let active = true;
     document.fonts.ready.then(() => {
-      if (active && window.location.hash === hash) target.scrollIntoView({ behavior: 'instant' });
+      if (!active || !window.location.hash) return;
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+      clearSectionHash();
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+      window.removeEventListener('hashchange', clearSectionHash);
+    };
   }, []);
   return (
     <>
       <header className="topbar">
         <div className="topbar-in">
-          <a className="brand" href="#top" aria-label="Back to the introduction" title="Back to the introduction">
+          <button className="brand" type="button" onClick={() => window.scrollTo({ top: 0 })}
+            aria-label="Back to the introduction" title="Back to the introduction">
             <img src={new URL('./robot-arm.svg', import.meta.url).href} width="34" height="34" alt="" />
-          </a>
+          </button>
           <ChapterNav />
           <a className="github-link" href={repository} aria-label="View study source on GitHub" title="View study source on GitHub">
             <svg width="21" height="21" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
