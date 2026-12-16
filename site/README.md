@@ -1,8 +1,8 @@
 # How often should a robot replan?
 
-[Live site](https://flux-replanning-study.priyaltaneja15.workers.dev/)
+[Live site](https://flux.priyaltaneja.com/)
 
-Cloudflare Workers serves `dist/` as static assets. The React app bundles both JSON files in `src/data/`, so you can build without Python.
+Vercel serves the study from the `plan-horizon` project. The original Cloudflare Worker redirects to the custom domain. The React app bundles both JSON files in `src/data/`, so you can build without Python.
 
 Run from `site/` with npm and Node.js 22.12+ or 20.x starting at 20.19.
 
